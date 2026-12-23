@@ -1,277 +1,7 @@
 <template>
   <div class="booking-page">
     <div class="booking-container">
-      <!-- Search / filter bar -->
-      <div class="search-filter-card">
-        <div class="filter-grid">
-          <!-- Check in -->
-          <div
-            class="filter-col"
-            :class="{ 'is-active': activePopover === 'calendar' }"
-            @click="togglePopover('calendar')"
-          >
-            <div class="filter-col-inner">
-              <span class="filter-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-              </span>
-              <div class="filter-info">
-                <span class="filter-label">Check in</span>
-                <span class="filter-value">{{ formattedCheckIn }}</span>
-              </div>
-            </div>
-            <span class="chevron-arrow">&#9662;</span>
-          </div>
-
-          <!-- Check out -->
-          <div
-            class="filter-col"
-            :class="{ 'is-active': activePopover === 'calendar' }"
-            @click="togglePopover('calendar')"
-          >
-            <div class="filter-col-inner">
-              <span class="filter-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-              </span>
-              <div class="filter-info">
-                <span class="filter-label">Check out</span>
-                <span class="filter-value">{{ formattedCheckOut }}</span>
-              </div>
-            </div>
-            <span class="chevron-arrow">&#9662;</span>
-          </div>
-
-          <!-- Guests -->
-          <div
-            class="filter-col"
-            :class="{ 'is-active': activePopover === 'guests' }"
-            @click="togglePopover('guests')"
-          >
-            <div class="filter-col-inner">
-              <span class="filter-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-              </span>
-              <div class="filter-info">
-                <span class="filter-label">Guests</span>
-                <span class="filter-value">{{ totalGuests }} guest{{ totalGuests > 1 ? 's' : '' }}</span>
-              </div>
-            </div>
-            <span class="chevron-arrow">&#9662;</span>
-          </div>
-
-          <!-- Rooms -->
-          <div
-            class="filter-col"
-            :class="{ 'is-active': activePopover === 'rooms' }"
-            @click="togglePopover('rooms')"
-          >
-            <div class="filter-col-inner">
-              <span class="filter-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 9V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4"></path>
-                  <path d="M2 13v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6"></path>
-                  <path d="M2 9h20"></path>
-                  <path d="M12 13v8"></path>
-                </svg>
-              </span>
-              <div class="filter-info">
-                <span class="filter-label">Rooms</span>
-                <span class="filter-value">{{ selectedRoomIds.length > 0 ? selectedRoomIds.length + ' room' + (selectedRoomIds.length > 1 ? 's' : '') : 'Select rooms' }}</span>
-              </div>
-            </div>
-            <span class="chevron-arrow">&#9662;</span>
-          </div>
-
-          <!-- Check availability -->
-          <div class="filter-col action-col">
-            <button type="button" class="check-btn" @click.stop="handleCheckAvailability">
-              Check availability
-            </button>
-          </div>
-        </div>
-
-        <!-- Rooms popover -->
-        <transition name="popover-fade">
-          <div v-if="activePopover === 'rooms'" class="popover rooms-popover" @click.stop>
-            <div class="popover-header">
-              <span class="popover-title">Select rooms</span>
-              <button class="popover-link-btn" @click="openAllRoomsInfo">View room details</button>
-            </div>
-
-            <div class="popover-room-list">
-              <div
-                v-for="room in allRooms"
-                :key="room.id"
-                class="popover-room-row"
-                :class="{ 'is-selected': isRoomSelected(room.id) }"
-              >
-                <label class="room-checkbox-label">
-                  <input
-                    type="checkbox"
-                    :checked="isRoomSelected(room.id)"
-                    @change="toggleRoomSelection(room.id)"
-                  />
-                  <span class="custom-checkbox"></span>
-                  <div class="room-row-label">
-                    <span class="room-row-name">Room {{ room.id }}</span>
-                    <span class="room-row-type">{{ room.viewType === 'lake' ? 'Lake view (twin)' : 'Garden view (twin)' }}</span>
-                  </div>
-                </label>
-
-                <div class="room-qty-control">
-                  <button
-                    class="qty-btn"
-                    :disabled="!isRoomSelected(room.id)"
-                    @click="setRoomSelection(room.id, false)"
-                    aria-label="Deselect room"
-                  >&minus;</button>
-                  <span class="qty-num">{{ isRoomSelected(room.id) ? 1 : 0 }}</span>
-                  <button
-                    class="qty-btn"
-                    :disabled="isRoomSelected(room.id)"
-                    @click="setRoomSelection(room.id, true)"
-                    aria-label="Select room"
-                  >&plus;</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="popover-footer">
-              <span class="total-rooms-text">Rooms selected: <strong>{{ selectedRoomIds.length }}</strong></span>
-              <button class="popover-done-btn" @click="activePopover = null">Done</button>
-            </div>
-          </div>
-        </transition>
-
-        <!-- Calendar popover -->
-        <transition name="popover-fade">
-          <div v-if="activePopover === 'calendar'" class="popover calendar-popover" @click.stop>
-            <div class="cal-popover-header">
-              <div class="cal-summary-pill">
-                <span class="cal-pill-tag">{{ totalNights }} night{{ totalNights > 1 ? 's' : '' }}</span>
-                <span class="cal-pill-dates">{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }}</span>
-              </div>
-              <button class="cal-close-btn" @click="activePopover = null" aria-label="Close">&times;</button>
-            </div>
-
-            <div class="calendar-months-wrap">
-              <div class="month-navigation-bar">
-                <button class="month-nav-btn" @click="prevCalendarMonth" :disabled="isPastMonth">&lsaquo; Prev</button>
-                <span class="calendar-instruction-hint">Select check-in and check-out dates</span>
-                <button class="month-nav-btn" @click="nextCalendarMonth">Next &rsaquo;</button>
-              </div>
-
-              <div class="two-months-grid">
-                <div v-for="(month, mi) in [calMonth1, calMonth2]" :key="mi" class="month-block">
-                  <h4 class="month-title">{{ monthNames[month.getMonth()] }} {{ month.getFullYear() }}</h4>
-                  <div class="cal-weekdays">
-                    <span v-for="d in ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']" :key="d">{{ d }}</span>
-                  </div>
-                  <div class="cal-days-grid">
-                    <div
-                      v-for="(day, idx) in getMonthDays(month)"
-                      :key="mi + '-' + idx"
-                      class="cal-day-cell"
-                      :class="getDayClasses(day)"
-                      @click="day && !isDateDisabled(day) && handleDateClick(day)"
-                      @mouseenter="day && handleDateHover(day)"
-                    >
-                      <span v-if="day" class="day-number">{{ day.getDate() }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="cal-footer-presets">
-              <div class="presets-row">
-                <span class="presets-label">Quick options:</span>
-                <button class="preset-chip" @click="setPresetDates(2)">Weekend (2 nights)</button>
-                <button class="preset-chip" @click="setPresetDates(5)">5 nights</button>
-                <button class="preset-chip" @click="setPresetDates(7)">1 week</button>
-              </div>
-              <button class="popover-done-btn" @click="activePopover = null">Apply dates</button>
-            </div>
-          </div>
-        </transition>
-
-        <!-- Guests popover -->
-        <transition name="popover-fade">
-          <div v-if="activePopover === 'guests'" class="popover guests-popover" @click.stop>
-            <div class="popover-header">
-              <span class="popover-title">Guests</span>
-            </div>
-            <div class="guests-rows">
-              <div class="guest-counter-row">
-                <div class="guest-desc">
-                  <span class="guest-type">Adults</span>
-                  <span class="guest-sub">Age 13+</span>
-                </div>
-                <div class="room-qty-control">
-                  <button class="qty-btn" :disabled="adultsCount <= 1" @click="adultsCount--" aria-label="Fewer adults">&minus;</button>
-                  <span class="qty-num">{{ adultsCount }}</span>
-                  <button class="qty-btn" :disabled="adultsCount >= 8" @click="adultsCount++" aria-label="More adults">&plus;</button>
-                </div>
-              </div>
-              <div class="guest-counter-row">
-                <div class="guest-desc">
-                  <span class="guest-type">Children</span>
-                  <span class="guest-sub">Ages 0&ndash;12</span>
-                </div>
-                <div class="room-qty-control">
-                  <button class="qty-btn" :disabled="childrenCount <= 0" @click="childrenCount--" aria-label="Fewer children">&minus;</button>
-                  <span class="qty-num">{{ childrenCount }}</span>
-                  <button class="qty-btn" :disabled="childrenCount >= 4" @click="childrenCount++" aria-label="More children">&plus;</button>
-                </div>
-              </div>
-              <p class="guest-notice">
-                Each twin room sleeps up to 2 guests in two single beds.
-              </p>
-            </div>
-            <div class="popover-footer">
-              <span>Total: <strong>{{ totalGuests }} guest{{ totalGuests > 1 ? 's' : '' }}</strong></span>
-              <button class="popover-done-btn" @click="activePopover = null">Done</button>
-            </div>
-          </div>
-        </transition>
-
-        <!-- Availability popover -->
-        <transition name="popover-fade">
-          <div v-if="activePopover === 'availability'" class="popover availability-popover" @click.stop>
-            <div class="popover-header">
-              <span class="popover-title">Your stay</span>
-            </div>
-            <div class="stay-summary-card">
-              <div class="stay-summary-grid">
-                <div class="stay-meta-item">
-                  <span class="meta-label">Dates</span>
-                  <span class="meta-val">{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }} ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }})</span>
-                </div>
-                <div class="stay-meta-item">
-                  <span class="meta-label">Guests</span>
-                  <span class="meta-val">{{ totalGuests }} guest{{ totalGuests > 1 ? 's' : '' }}</span>
-                </div>
-              </div>
-            </div>
-            <div class="popover-footer">
-              <button class="popover-done-btn full-w" @click="scrollToRooms">View rooms</button>
-            </div>
-          </div>
-        </transition>
-      </div>
-
+      <!-- Book Room / Book Event switch -->
       <div id="booking-content" class="booking-type-actions">
         <button
           type="button"
@@ -293,83 +23,186 @@
         </button>
       </div>
 
+      <!-- ================= ROOMS ================= -->
       <template v-if="bookingType === 'room'">
-      <!-- View filter tabs -->
-      <div class="view-filter-bar">
-        <div class="filter-tabs">
-          <button class="filter-tab-btn" :class="{ active: viewFilter === 'all' }" @click="viewFilter = 'all'">
-            All rooms (4)
-          </button>
-          <button class="filter-tab-btn" :class="{ active: viewFilter === 'lake' }" @click="viewFilter = 'lake'">
-            Lake view (2)
-          </button>
-          <button class="filter-tab-btn" :class="{ active: viewFilter === 'garden' }" @click="viewFilter = 'garden'">
-            Garden view (2)
-          </button>
-        </div>
-      </div>
+        <!-- Room listings -->
+        <section class="rooms-listings-section">
+          <div v-for="room in allRooms" :key="room.id" class="room-booking-card">
+            <div class="card-left-content">
+              <div class="room-image-slider">
+                <img :src="room.image" :alt="room.alt" class="room-photo" />
+              </div>
 
-      <!-- Room listings -->
-      <section class="rooms-listings-section">
-        <div v-for="room in filteredRooms" :key="room.id" class="room-booking-card">
-          <div class="card-left-content">
-            <div class="room-image-slider">
-              <img :src="room.image" :alt="room.name" class="room-photo" />
+              <div class="room-details-body">
+                <h2 class="room-title clickable" @click="openRoomModal(room)" title="View room details">{{ room.name }}</h2>
+                <p class="room-description">{{ room.description }}</p>
+              </div>
             </div>
 
-            <div class="room-details-body">
-              <h2 class="room-title clickable" @click="openRoomModal(room)" title="View room details">{{ room.name }}</h2>
-              <p class="room-description">{{ room.description }}</p>
+            <div class="card-right-summary">
+              <div class="price-header-box">
+                <span class="total-price-val">{{ room.priceText }}</span>
+                <span class="total-price-sub">{{ room.nightsText }}</span>
+              </div>
+
+              <div class="stay-meta-box">
+                <div class="stay-meta-line">
+                  <span class="meta-svg">
+                    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                  </span>
+                  <span class="meta-text">{{ room.roomNo }} room, {{ room.guestsNo }} guests</span>
+                </div>
+              </div>
+
+              <button class="reserve-cta-btn" @click="initiateBooking(room)">
+                Enquire for room {{ room.id }}
+              </button>
             </div>
           </div>
+        </section>
+      </template>
 
-          <div class="card-right-summary">
-            <div class="price-header-box">
-              <span class="total-price-val">{{ formatINR(computeSingleRoomTotal(room)) }}</span>
-              <span class="total-price-sub">total for {{ totalNights }} night{{ totalNights > 1 ? 's' : '' }} (incl. taxes)</span>
+      <!-- ================= EVENT ENQUIRY ================= -->
+      <template v-if="bookingType === 'event'">
+        <section class="event-enquiry" aria-labelledby="event-enquiry-title">
+          <!-- Enquiry form -->
+          <form v-if="!submitted" class="event-card" novalidate @submit.prevent="submitEnquiry">
+            <header class="event-head">
+              <span class="event-eyebrow">Aambal Resort &amp; Events</span>
+              <h2 id="event-enquiry-title" class="event-title">Plan Your Event With Us</h2>
+              <p class="event-sub">Tell us about your event. Our team will get in touch with you.</p>
+            </header>
+
+            <div class="event-grid">
+              <!-- Full name -->
+              <div class="field field--full" :class="{ 'has-error': errors.fullName }">
+                <label for="ev-name">Full Name</label>
+                <input
+                  id="ev-name"
+                  v-model.trim="form.fullName"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Your full name"
+                  :aria-invalid="!!errors.fullName"
+                  @blur="validateField('fullName')"
+                />
+                <span v-if="errors.fullName" class="field-error">{{ errors.fullName }}</span>
+              </div>
+
+              <!-- Email -->
+              <div class="field" :class="{ 'has-error': errors.email }">
+                <label for="ev-email">Email Address</label>
+                <input
+                  id="ev-email"
+                  v-model.trim="form.email"
+                  type="email"
+                  autocomplete="email"
+                  inputmode="email"
+                  placeholder="you@example.com"
+                  :aria-invalid="!!errors.email"
+                  @blur="validateField('email')"
+                />
+                <span v-if="errors.email" class="field-error">{{ errors.email }}</span>
+              </div>
+
+              <!-- Phone -->
+              <div class="field" :class="{ 'has-error': errors.phone }">
+                <label for="ev-phone">Phone Number</label>
+                <input
+                  id="ev-phone"
+                  v-model.trim="form.phone"
+                  type="tel"
+                  autocomplete="tel"
+                  inputmode="tel"
+                  placeholder="+91 98765 43210"
+                  :aria-invalid="!!errors.phone"
+                  @blur="validateField('phone')"
+                />
+                <span v-if="errors.phone" class="field-error">{{ errors.phone }}</span>
+              </div>
+
+              <!-- Event type -->
+              <div class="field">
+                <label for="ev-type">Event Type</label>
+                <div class="select-wrap">
+                  <select id="ev-type" v-model="form.eventType">
+                    <option v-for="t in eventTypes" :key="t" :value="t">{{ t }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Preferred date -->
+              <div class="field" :class="{ 'has-error': errors.eventDate }">
+                <label for="ev-date">Preferred Date</label>
+                <input
+                  id="ev-date"
+                  v-model="form.eventDate"
+                  type="date"
+                  :min="today"
+                  :aria-invalid="!!errors.eventDate"
+                  @blur="validateField('eventDate')"
+                />
+                <span v-if="errors.eventDate" class="field-error">{{ errors.eventDate }}</span>
+                <span v-else-if="form.eventDate" class="field-hint">{{ prettyDate }}</span>
+              </div>
+
+              <!-- Expected guests -->
+              <div class="field field--full">
+                <label for="ev-guests">Expected Guests</label>
+                <div class="select-wrap">
+                  <select id="ev-guests" v-model="form.guests">
+                    <option v-for="g in guestRanges" :key="g" :value="g">{{ g }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Honeypot: real people never see or fill this, bots do -->
+              <div class="hp" aria-hidden="true">
+                <label for="ev-website">Website</label>
+                <input id="ev-website" v-model="form.website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
             </div>
 
-            <div class="stay-meta-box">
-              <div class="stay-meta-line">
-                <span class="meta-svg">
-                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
-                </span>
-                <span class="meta-text">{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }}</span>
-                <span class="meta-badge">{{ totalNights }} night{{ totalNights > 1 ? 's' : '' }}</span>
-              </div>
-              <div class="stay-meta-line">
-                <span class="meta-svg">
-                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                </span>
-                <span class="meta-text">1 room, 2 guests</span>
-              </div>
-            </div>
+            <p v-if="sendError" class="send-error" role="alert">{{ sendError }}</p>
 
-            <button class="reserve-cta-btn" @click="initiateBooking(room)">
-              Reserve room {{ room.id }}
+            <button type="submit" class="submit-btn" :disabled="sending">
+              {{ sending ? 'Sending…' : 'Submit Enquiry' }}
             </button>
+
+            <p class="event-footnote">Our team will contact you to discuss your requirements.</p>
+          </form>
+
+          <!-- Thank-you screen -->
+          <div v-else class="event-card event-success" role="status">
+            <div class="success-badge" aria-hidden="true">&check;</div>
+            <span class="event-eyebrow">Enquiry received</span>
+            <h2 class="event-title">Thank you, {{ firstName }}</h2>
+            <p class="event-sub">
+              We have your enquiry for a <strong>{{ form.eventType.toLowerCase() }}</strong>
+              on <strong>{{ prettyDate }}</strong> for <strong>{{ form.guests }}</strong> guests.
+              Our team will contact you on <strong>{{ form.phone }}</strong> or at
+              <strong>{{ form.email }}</strong> shortly.
+            </p>
+            <button type="button" class="submit-btn submit-btn--ghost" @click="reset">Send another enquiry</button>
           </div>
-        </div>
-      </section>
+        </section>
       </template>
 
       <!-- Multi-room summary bar -->
-      <transition name="bar-slide">
-        <div v-if="bookingType === 'room' && selectedRoomIds.length > 0" class="floating-booking-summary-bar">
+      <!-- <transition name="bar-slide">
+        <div
+          v-if="bookingType === 'room' && selectedRoomIds.length > 0 && footerProgress === 0"
+          class="floating-booking-summary-bar"
+        >
           <div class="floating-bar-inner">
             <div class="floating-left">
               <span class="floating-room-count">
                 <strong>{{ selectedRoomIds.length }}</strong> room{{ selectedRoomIds.length > 1 ? 's' : '' }} selected
               </span>
-              <span class="floating-dates">{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }} ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }})</span>
+              <span class="floating-dates">{{ guestFormGuests }} guest{{ guestFormGuests > 1 ? 's' : '' }}</span>
             </div>
             <div class="floating-right">
               <div class="floating-price-box">
@@ -382,7 +215,7 @@
             </div>
           </div>
         </div>
-      </transition>
+      </transition> -->
     </div>
 
     <!-- Room details modal -->
@@ -474,19 +307,17 @@
         <div class="modal-dialog checkout-dialog" @click.stop>
           <button class="modal-close-btn" @click="closeCheckoutModal" aria-label="Close">&times;</button>
 
-          <!-- Reservation form -->
+          <!-- Availability enquiry form -->
           <div v-if="!isBookingConfirmed" class="checkout-form-container">
             <div class="checkout-header-title">
-              <span class="checkout-eyebrow">Aambal Resort reservation</span>
-              <h3 class="checkout-main-title">Complete your booking</h3>
-              <p class="checkout-subtitle">
-                {{ selectedRoomIds.length }} room{{ selectedRoomIds.length > 1 ? 's' : '' }} &middot; {{ totalNights }} night{{ totalNights > 1 ? 's' : '' }} &middot; {{ formattedCheckIn }} to {{ formattedCheckOut }}
-              </p>
+              <div v-if="activeEnquiryRoom?.popupPillsHtml" class="checkout-eyebrow" v-html="activeEnquiryRoom.popupPillsHtml"></div>
+              <h3 class="checkout-main-title">{{ activeEnquiryRoom?.connectTitle }}</h3>
+              
             </div>
 
             <div class="checkout-two-col">
               <div class="checkout-left-form">
-                <h4 class="form-sec-title">Guest details</h4>
+                <h4 class="form-sec-title">Your contact details</h4>
                 <div class="form-row two-inputs">
                   <div class="form-group">
                     <label>First name *</label>
@@ -509,135 +340,72 @@
                   </div>
                 </div>
 
-                <div class="form-group">
-                  <label>Estimated arrival time</label>
-                  <select v-model="guestForm.arrivalTime">
-                    <option value="Standard Check-in (2:00 PM - 4:00 PM)">2:00 PM &ndash; 4:00 PM (standard check-in)</option>
-                    <option value="Early Afternoon (12:00 PM - 2:00 PM)">12:00 PM &ndash; 2:00 PM</option>
-                    <option value="Late Evening (6:00 PM - 10:00 PM)">6:00 PM &ndash; 10:00 PM</option>
-                    <option value="Night Arrival (After 10:00 PM)">After 10:00 PM</option>
-                  </select>
+                <div class="form-row two-inputs">
+                  <div class="form-group">
+                    <label>Check-in date *</label>
+                    <input type="date" v-model="guestForm.checkIn" :min="today" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Check-out date *</label>
+                    <input type="date" v-model="guestForm.checkOut" :min="guestForm.checkIn || today" required />
+                  </div>
                 </div>
 
-                <h4 class="form-sec-title mt-4">Add-ons (optional)</h4>
-                <div class="addons-list">
-                  <label class="addon-option-row">
-                    <input type="checkbox" v-model="guestForm.addons.breakfast" />
-                    <span class="custom-checkbox"></span>
-                    <div class="addon-text">
-                      <span class="addon-name">Daily breakfast</span>
-                      <span class="addon-sub">Fresh fruit, Kerala dishes and continental options</span>
-                    </div>
-                    <span class="addon-price">+{{ formatINR(1200 * totalNights * selectedRoomIds.length) }}</span>
-                  </label>
-
-                  <label class="addon-option-row">
-                    <input type="checkbox" v-model="guestForm.addons.boatCruise" />
-                    <span class="custom-checkbox"></span>
-                    <div class="addon-text">
-                      <span class="addon-name">Sunset backwater cruise</span>
-                      <span class="addon-sub">Private 90-minute wooden boat ride</span>
-                    </div>
-                    <span class="addon-price">+{{ formatINR(3500) }}</span>
-                  </label>
-
-                  <label class="addon-option-row">
-                    <input type="checkbox" v-model="guestForm.addons.spaSession" />
-                    <span class="custom-checkbox"></span>
-                    <div class="addon-text">
-                      <span class="addon-name">Abhyanga massage</span>
-                      <span class="addon-sub">Herbal oil massage at the lotus pavilion</span>
-                    </div>
-                    <span class="addon-price">+{{ formatINR(4000) }}</span>
-                  </label>
+                <div class="form-row two-inputs">
+                  <div class="form-group">
+                    <label>Number of guests *</label>
+                    <input
+                      type="number"
+                      v-model.number="guestForm.guests"
+                      min="1"
+                      inputmode="numeric"
+                      placeholder="e.g. 2"
+                      required
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label>Notes (optional)</label>
+                    <input type="text" v-model="guestForm.notes" placeholder="Any special requests or preferred callback time" />
+                  </div>
                 </div>
+              </div>
 
-                <div class="form-group mt-3">
-                  <label>Special requests</label>
-                  <textarea
-                    v-model="guestForm.specialRequests"
-                    rows="2"
-                    placeholder="Dietary needs, room preferences or a special occasion"
-                  ></textarea>
-                </div>
-              </div>9
-
-              <!-- Price summary -->
+              <!-- Stay summary (no pricing or payment) -->
               <div class="checkout-right-summary">
                 <div class="summary-card-inner">
-                  <h4 class="summary-card-title">Reservation summary</h4>
-
-                  <div class="summary-stay-dates">
-                    <div class="stay-date-box">
-                      <span class="date-lbl">Check-in</span>
-                      <strong class="date-val">{{ formattedCheckIn }}</strong>
-                      <span class="time-lbl">from 2:00 PM</span>
-                    </div>
-                    <div class="stay-date-arrow">&rarr;</div>
-                    <div class="stay-date-box">
-                      <span class="date-lbl">Check-out</span>
-                      <strong class="date-val">{{ formattedCheckOut }}</strong>
-                      <span class="time-lbl">until 11:00 AM</span>
-                    </div>
-                  </div>
+                  <h4 class="summary-card-title">Stay details</h4>
 
                   <div class="selected-rooms-pill-list">
+                    <div v-if="guestForm.checkIn" class="sel-room-item">
+                      <span class="sel-r-name">Check-in</span>
+                      <span class="sel-r-price">{{ formatEnquiryDate(guestForm.checkIn) }}</span>
+                    </div>
+                    <div v-if="guestForm.checkOut" class="sel-room-item">
+                      <span class="sel-r-name">Check-out</span>
+                      <span class="sel-r-price">{{ formatEnquiryDate(guestForm.checkOut) }}</span>
+                    </div>
                     <div v-for="id in selectedRoomIds" :key="id" class="sel-room-item">
-                      <span class="sel-r-name">Room {{ id }} (twin &middot; {{ getRoomById(id).viewType === 'lake' ? 'lake view' : 'garden view' }})</span>
-                      <span class="sel-r-price">{{ formatINR(getRoomById(id).basePrice * totalNights) }}</span>
+                      <span class="sel-r-name">{{ getRoomById(id)?.popupRoomTitle }}</span>
+                      <span class="sel-r-price">{{ guestFormNights !== null ? `${guestFormNights} night${guestFormNights === 1 ? '' : 's'}` : 'Select dates' }}</span>
+                    </div>
+                    <div class="sel-room-item">
+                      <span class="sel-r-name">{{ activeEnquiryRoom?.popupGuestTitle }}</span>
+                      <span class="sel-r-price">{{ guestFormGuests }} guest{{ guestFormGuests > 1 ? 's' : '' }}</span>
                     </div>
                   </div>
 
-                  <div class="pricing-math-breakdown">
-                    <div class="math-row">
-                      <span>Rooms ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }})</span>
-                      <span>{{ formatINR(computeRoomsSubtotal()) }}</span>
-                    </div>
-
-                    <div v-if="selectedRoomIds.length > 1" class="math-row discount-row">
-                      <span>Multi-room discount (5%)</span>
-                      <span>&minus;{{ formatINR(computeGroupDiscount()) }}</span>
-                    </div>
-
-                    <div v-if="computeAddonsTotal() > 0" class="math-row">
-                      <span>Add-ons</span>
-                      <span>+{{ formatINR(computeAddonsTotal()) }}</span>
-                    </div>
-
-                    <div class="math-row">
-                      <span>GST (12%)</span>
-                      <span>{{ formatINR(computeTaxes()) }}</span>
-                    </div>
-
-                    <div class="math-divider"></div>
-
-                    <div class="math-row grand-total-row">
-                      <span class="gt-label">Total</span>
-                      <span class="gt-value">{{ formatINR(computeFinalGrandTotal()) }}</span>
-                    </div>
-                  </div>
-
-                  <div class="payment-method-options">
-                    <label class="pay-radio">
-                      <input type="radio" value="property" v-model="guestForm.paymentMethod" />
-                      <span>Pay at the resort (UPI, card or cash)</span>
-                    </label>
-                    <label class="pay-radio">
-                      <input type="radio" value="card" v-model="guestForm.paymentMethod" />
-                      <span>Guarantee with a card</span>
-                    </label>
-                  </div>
+                  <p v-if="staySendError" class="send-error" role="alert">{{ staySendError }}</p>
 
                   <button
                     class="confirm-booking-btn"
-                    :disabled="!guestForm.firstName || !guestForm.email"
+                    :disabled="!isGuestFormValid || staySending"
                     @click="confirmBooking"
                   >
-                    Confirm reservation
+                    {{ staySending ? 'Sending…' : activeEnquiryRoom?.popupBtnLabel }}
                   </button>
 
                   <p class="terms-footnote">
-                    By confirming, you agree to Aambal Resort's cancellation policy.
+                    {{ activeEnquiryRoom?.popupBottomLabel }}
                   </p>
                 </div>
               </div>
@@ -647,20 +415,28 @@
           <!-- Confirmation -->
           <div v-else class="confirmation-success-screen">
             <div class="conf-badge-icon">&check;</div>
-            <span class="conf-subtitle">Reservation confirmed</span>
-            <h2 class="conf-title">Thank you for booking with us</h2>
+            <span class="conf-subtitle">Request received</span>
+            <h2 class="conf-title">We will call you back shortly</h2>
             <p class="conf-intro">
-              Thank you, <strong>{{ guestForm.firstName }} {{ guestForm.lastName }}</strong>. Your stay at Aambal Resort is confirmed. A receipt has been emailed to <strong>{{ guestForm.email }}</strong>.
+              Thank you, <strong>{{ guestForm.firstName }} {{ guestForm.lastName }}</strong>. We have received your availability request and will contact you at <strong>{{ guestForm.phone }}</strong> or <strong>{{ guestForm.email }}</strong>.
             </p>
 
             <div class="conf-card-details">
               <div class="conf-row">
-                <span class="conf-label">Booking reference</span>
-                <strong class="conf-code">{{ bookingReferenceCode }}</strong>
+                <span class="conf-label">Check-in</span>
+                <span>{{ formatEnquiryDate(guestForm.checkIn) }}</span>
               </div>
               <div class="conf-row">
-                <span class="conf-label">Stay</span>
-                <span>{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }} ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }})</span>
+                <span class="conf-label">Check-out</span>
+                <span>{{ formatEnquiryDate(guestForm.checkOut) }}</span>
+              </div>
+              <div v-if="guestFormNights !== null" class="conf-row">
+                <span class="conf-label">Duration</span>
+                <span>{{ guestFormNights }} night{{ guestFormNights === 1 ? '' : 's' }}</span>
+              </div>
+              <div class="conf-row">
+                <span class="conf-label">Guests</span>
+                <span>{{ guestFormGuests }} guest{{ guestFormGuests > 1 ? 's' : '' }}</span>
               </div>
               <div class="conf-row">
                 <span class="conf-label">Rooms</span>
@@ -670,18 +446,10 @@
                   </span>
                 </div>
               </div>
-              <div class="conf-row">
-                <span class="conf-label">Total</span>
-                <strong class="conf-price">{{ formatINR(computeFinalGrandTotal()) }}</strong>
-              </div>
-              <div class="conf-row">
-                <span class="conf-label">Payment</span>
-                <span>{{ guestForm.paymentMethod === 'property' ? 'Pay at check-in' : 'Card guaranteed' }}</span>
-              </div>
             </div>
 
             <div class="conf-actions-row">
-              <button class="conf-btn-primary" @click="printConfirmation">Print confirmation</button>
+              <button class="conf-btn-primary" @click="closeCheckoutModal">Done</button>
               <NuxtLink to="/" class="conf-btn-secondary">Back to home</NuxtLink>
             </div>
           </div>
@@ -692,16 +460,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed } from 'vue'
 
 definePageMeta({
   alias: '/book'
 })
 
 useHead({
-
-
-  
   title: 'Book Your Stay | Aambal Resort, Kerala',
   meta: [
     { name: 'description', content: 'Book twin rooms with lake or garden views at Aambal Resort, Kerala.' }
@@ -713,255 +478,66 @@ function formatINR(amount) {
   return '₹ ' + Math.round(amount).toLocaleString('en-IN')
 }
 
-// =================== DATES & CALENDAR ===================
-const checkInDate = ref(new Date(2026, 9, 23))
-const checkOutDate = ref(new Date(2026, 9, 29))
-const hoveredDate = ref(null)
-const dateSelectionStep = ref('start')
+const totalNights = 1
 
-const calMonth1 = ref(new Date(2026, 9, 1))
-const calMonth2 = ref(new Date(2026, 10, 1))
+// =================== ROOMS (FROM CMS) ===================
+const { $api } = useNuxtApp()
+const { data: roomsRes } = await useAsyncData('rooms-entries', () =>
+  $api('collection-types', 'rooms', undefined, {
+    query: { 'populate[contentBlocks]': 'true', per_page: 15, sort: '-published_at' },
+  })
+)
 
-const monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-]
-
-function formatDateLong(d) {
-  if (!d) return ''
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]
-  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]
-  return `${weekday}, ${d.getDate()} ${month} ${d.getFullYear()}`
-}
-
-const formattedCheckIn = computed(() => formatDateLong(checkInDate.value))
-const formattedCheckOut = computed(() => formatDateLong(checkOutDate.value))
-
-const isPastMonth = computed(() => {
-  const now = new Date()
-  return (
-    calMonth1.value.getFullYear() < now.getFullYear() ||
-    (calMonth1.value.getFullYear() === now.getFullYear() && calMonth1.value.getMonth() <= now.getMonth())
-  )
-})
-
-const totalNights = computed(() => {
-  if (!checkInDate.value || !checkOutDate.value) return 1
-  const diffTime = checkOutDate.value.getTime() - checkInDate.value.getTime()
-  const nights = Math.round(diffTime / (1000 * 60 * 60 * 24))
-  return nights > 0 ? nights : 1
-})
-
-function prevCalendarMonth() {
-  calMonth1.value = new Date(calMonth1.value.getFullYear(), calMonth1.value.getMonth() - 1, 1)
-  calMonth2.value = new Date(calMonth2.value.getFullYear(), calMonth2.value.getMonth() - 1, 1)
-}
-
-function nextCalendarMonth() {
-  calMonth1.value = new Date(calMonth1.value.getFullYear(), calMonth1.value.getMonth() + 1, 1)
-  calMonth2.value = new Date(calMonth2.value.getFullYear(), calMonth2.value.getMonth() + 1, 1)
-}
-
-function getMonthDays(monthDate) {
-  const year = monthDate.getFullYear()
-  const month = monthDate.getMonth()
-  const firstDayIndex = new Date(year, month, 1).getDay()
-  const lastDate = new Date(year, month + 1, 0).getDate()
-
-  const days = []
-  for (let i = 0; i < firstDayIndex; i++) days.push(null)
-  for (let d = 1; d <= lastDate; d++) days.push(new Date(year, month, d))
-  return days
-}
-
-function isSameDay(d1, d2) {
-  if (!d1 || !d2) return false
-  return (
-    d1.getFullYear() === d2.getFullYear() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getDate() === d2.getDate()
-  )
-}
-
-function isDateDisabled(day) {
-  if (!day) return true
-  return false
-}
-
-function handleDateClick(day) {
-  if (dateSelectionStep.value === 'start') {
-    checkInDate.value = day
-    checkOutDate.value = new Date(day.getTime() + 86400000)
-    dateSelectionStep.value = 'end'
-  } else if (day.getTime() <= checkInDate.value.getTime()) {
-    checkInDate.value = day
-    checkOutDate.value = new Date(day.getTime() + 86400000)
-  } else {
-    checkOutDate.value = day
-    dateSelectionStep.value = 'start'
-    setTimeout(() => {
-      activePopover.value = null
-    }, 350)
-  }
-}
-
-function handleDateHover(day) {
-  if (dateSelectionStep.value === 'end') hoveredDate.value = day
-}
-
-function getDayClasses(day) {
-  if (!day) return 'empty-cell'
-  const isStart = isSameDay(day, checkInDate.value)
-  const isEnd = isSameDay(day, checkOutDate.value)
-  let inRange = false
-
-  if (checkInDate.value && checkOutDate.value) {
-    inRange = day.getTime() > checkInDate.value.getTime() && day.getTime() < checkOutDate.value.getTime()
-  }
-
-  return {
-    'day-start': isStart,
-    'day-end': isEnd,
-    'in-range': inRange,
-    'is-disabled': isDateDisabled(day)
-  }
-}
-
-function setPresetDates(nights) {
-  const start = new Date(checkInDate.value)
-  checkOutDate.value = new Date(start.getTime() + nights * 86400000)
-  dateSelectionStep.value = 'start'
-  activePopover.value = null
-}
-
-// =================== GUESTS & POPOVERS ===================
-const activePopover = ref(null)
-
-function handleCheckAvailability() {
-  activePopover.value = activePopover.value === 'availability' ? null : 'availability'
-}
-
-function scrollToRooms() {
-  activePopover.value = null
-  if (typeof window !== 'undefined') {
-    const el = document.querySelector('.rooms-listings-section')
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-}
-
-function togglePopover(name) {
-  activePopover.value = activePopover.value === name ? null : name
-}
-
-const adultsCount = ref(2)
-const childrenCount = ref(0)
-const totalGuests = computed(() => adultsCount.value + childrenCount.value)
-
-// =================== ROOMS ===================
-const allRooms = [
-  {
-    id: 1,
-    name: 'Twin Room with Lake View',
-    tag: 'Premium room',
-    viewType: 'lake',
-    viewLabel: 'Lake view',
-    wing: 'Vembanad Lake Wing',
-    basePrice: 14500,
-    image: '/rooms/lake-twin-main.jpg',
-    description: 'A comfortable stay with views over the lake. Two single beds, an en-suite bathroom and everything you need for a restful visit.',
-    amenities: [
-      'Two twin beds with organic linens',
-      'Lake and backwater view',
-      'Private balcony with teak chairs',
-      'En-suite bathroom with rain shower',
-      '50" smart TV',
-      'Fibre Wi-Fi',
-      'Tea and coffee station',
-      'Air conditioning',
-      'Ayurvedic bath products',
-      'In-room safe'
-    ]
-  },
-  {
-    id: 2,
-    name: 'Twin Room with Lake View',
-    tag: 'Premium room',
-    viewType: 'lake',
-    viewLabel: 'Lake view',
-    wing: 'Sunset Pavilion Wing',
-    basePrice: 14500,
-    image: '/rooms/lake-twin-1.jpg',
-    description: 'Wake up to lake breezes and morning light on the water. Two single beds with handcrafted rattan headboards, a full bathroom and a spacious private veranda.',
-    amenities: [
-      'Two twin beds with orthopedic mattresses',
-      'Waterfront sunset view',
-      'Private shaded veranda with cane recliners',
-      'En-suite bathroom with rain shower',
-      '50" smart TV',
-      'Wi-Fi',
-      'Electric kettle and tea selection',
-      'Air conditioning and ceiling fan',
-      'Ayurvedic toiletries',
-      'In-room safe and mini fridge'
-    ]
-  },
-  {
-    id: 3,
-    name: 'Twin Room with Garden View',
-    tag: 'Garden retreat',
-    viewType: 'garden',
-    viewLabel: 'Garden view',
-    wing: 'Botanical Garden Wing',
-    basePrice: 12000,
-    image: '/rooms/garden-twin-main.jpg',
-    description: 'Surrounded by tropical greenery. Two single beds, terracotta details, an en-suite rain shower and a private stone patio in the garden.',
-    amenities: [
-      'Two twin beds with handwoven bedding',
-      'Tropical garden view',
-      'Private patio among palms and frangipani',
-      'Stone en-suite bathroom',
-      '50" smart TV',
-      'Wi-Fi',
-      'Tea and coffee maker',
-      'Air conditioning',
-      'Bathrobes and slippers',
-      'In-room safe and work nook'
-    ]
-  },
-  {
-    id: 4,
-    name: 'Twin Room with Garden View',
-    tag: 'Garden retreat',
-    viewType: 'garden',
-    viewLabel: 'Garden view',
-    wing: 'Palm Sanctuary Wing',
-    basePrice: 12000,
-    image: '/rooms/room-resort-3.jpg',
-    description: 'Overlooks the quiet courtyard and coconut grove. Two single beds, an en-suite rain shower and a covered private veranda for afternoon tea.',
-    amenities: [
-      'Two twin beds with premium linens',
-      'Palm grove and courtyard view',
-      'Private covered veranda with cane seating',
-      'En-suite bathroom with rain shower',
-      '50" smart TV',
-      'Fibre Wi-Fi',
-      'Tea and coffee kit',
-      'Air conditioning',
-      'Ayurvedic toiletries and fresh towels',
-      'In-room safe'
-    ]
-  }
-]
+const allRooms = computed(() =>
+  (roomsRes.value?.data ?? []).map((entry, idx) => {
+    const card =
+      (entry.content_blocks ?? []).find(
+        (b) => b.component_slug === 'bookstaycard' || b.component_key === 'bookstaycard'
+      )?.data ??
+      entry.content_blocks?.[0]?.data ??
+      {}
+    const title = card.card_title || entry.title || ''
+    const isLake = title.toLowerCase().includes('lake')
+    return {
+      id: card.card_room_no ?? entry.id ?? idx + 1,
+      name: title,
+      tag: isLake ? 'Premium room' : 'Garden retreat',
+      viewType: isLake ? 'lake' : 'garden',
+      viewLabel: isLake ? 'Lake view' : 'Garden view',
+      wing: '',
+      basePrice: Number(String(card.card_price || '0').replace(/[^\d.]/g, '')) || 0,
+      priceText: card.card_price || '',
+      nightsText: card.card_nights || '',
+      roomNo: card.card_room_no ?? 1,
+      guestsNo: card.card_guests_no ?? 2,
+      image: card.card_img?.url || '',
+      alt: card.card_img?.alt_text || title,
+      description: card.card_desc || '',
+      popupPillsHtml: card.card_popup_pills || '',
+      connectTitle: card.card_connect_title || 'Connect with us',
+      connectDesc: card.card_connect_desc || '',
+      popupBtnLabel: card.card_popup_btn_label || 'Submit & request callback',
+      popupRoomTitle: card.card_popup_room_title || `Room ${card.card_room_no ?? idx + 1}`,
+      popupRoomNights: card.card_popup_room_title_night ?? 1,
+      popupGuestTitle: card.card_popup_room_guest_title || 'Guests',
+      popupGuestNumber: card.card_popup_room_guest_number ?? 2,
+      popupBottomLabel: card.card_popup_bottom_label || '',
+      amenities: [],
+    }
+  })
+)
 
 const selectedRoomIds = ref([])
 const route = useRoute()
+const footerProgress = useState('footerProgress', () => 0)
 const bookingType = ref(route.query.type === 'event' ? 'event' : 'room')
-const viewFilter = ref('all')
 
-const filteredRooms = computed(() => {
-  if (viewFilter.value === 'all') return allRooms
-  return allRooms.filter(r => r.viewType === viewFilter.value)
-})
+watch(
+  () => route.query.type,
+  (val) => {
+    bookingType.value = val === 'event' ? 'event' : 'room'
+  }
+)
 
 function isRoomSelected(id) {
   return selectedRoomIds.value.includes(id)
@@ -984,18 +560,22 @@ function setRoomSelection(id, select) {
 }
 
 function getRoomById(id) {
-  return allRooms.find(r => r.id === id) || allRooms[0]
+  return allRooms.value.find(r => r.id === id) || allRooms.value[0]
 }
+
+const activeEnquiryRoom = computed(() =>
+  getRoomById(selectedRoomIds.value[0]) || allRooms.value[0] || null
+)
 
 // =================== PRICING (INR) ===================
 function computeSingleRoomTotal(room) {
-  const base = room.basePrice * totalNights.value
+  const base = room.basePrice * totalNights
   return Math.round(base * 1.12)
 }
 
 function computeRoomsSubtotal() {
   const roomList = selectedRoomIds.value.length > 0 ? selectedRoomIds.value : [1]
-  return roomList.reduce((sum, id) => sum + getRoomById(id).basePrice * totalNights.value, 0)
+  return roomList.reduce((sum, id) => sum + getRoomById(id).basePrice * totalNights, 0)
 }
 
 function computeGroupDiscount() {
@@ -1005,23 +585,13 @@ function computeGroupDiscount() {
   return 0
 }
 
-function computeAddonsTotal() {
-  let total = 0
-  if (guestForm.value.addons.breakfast) {
-    total += 1200 * totalNights.value * (selectedRoomIds.value.length || 1)
-  }
-  if (guestForm.value.addons.boatCruise) total += 3500
-  if (guestForm.value.addons.spaSession) total += 4000
-  return total
-}
-
 function computeTaxes() {
-  const taxable = computeRoomsSubtotal() - computeGroupDiscount() + computeAddonsTotal()
+  const taxable = computeRoomsSubtotal() - computeGroupDiscount()
   return Math.round(taxable * 0.12)
 }
 
 function computeFinalGrandTotal() {
-  return computeRoomsSubtotal() - computeGroupDiscount() + computeAddonsTotal() + computeTaxes()
+  return computeRoomsSubtotal() - computeGroupDiscount() + computeTaxes()
 }
 
 function computeCombinedTotal() {
@@ -1035,13 +605,10 @@ function openRoomModal(room) {
   activeRoomModal.value = room
 }
 
-function openAllRoomsInfo() {
-  activePopover.value = null
-  activeRoomModal.value = allRooms[0]
-}
-
 const isCheckoutOpen = ref(false)
 const isBookingConfirmed = ref(false)
+const staySending = ref(false)
+const staySendError = ref('')
 const bookingReferenceCode = ref('')
 
 const guestForm = ref({
@@ -1049,15 +616,46 @@ const guestForm = ref({
   lastName: '',
   email: '',
   phone: '',
-  arrivalTime: 'Standard Check-in (2:00 PM - 4:00 PM)',
-  specialRequests: '',
-  paymentMethod: 'property',
-  addons: {
-    breakfast: false,
-    boatCruise: false,
-    spaSession: false
-  }
+  checkIn: '',
+  checkOut: '',
+  guests: 2,
+  notes: '',
 })
+
+const guestFormGuests = computed(() => {
+  const n = Number(guestForm.value.guests)
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1
+})
+
+const guestFormNights = computed(() => {
+  const { checkIn, checkOut } = guestForm.value
+  if (!checkIn || !checkOut) return null
+  const [y1, m1, d1] = checkIn.split('-').map(Number)
+  const [y2, m2, d2] = checkOut.split('-').map(Number)
+  const diff = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000)
+  return diff > 0 ? diff : 0
+})
+
+const isGuestFormValid = computed(() => {
+  const f = guestForm.value
+  return Boolean(
+    f.firstName &&
+    f.email &&
+    f.phone &&
+    f.checkIn &&
+    f.checkOut &&
+    f.checkOut >= f.checkIn &&
+    Number(f.guests) >= 1
+  )
+})
+
+function formatEnquiryDate(dateStr) {
+  if (!dateStr) return ''
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  })
+}
 
 function initiateBooking(room) {
   if (!isRoomSelected(room.id)) {
@@ -1070,31 +668,154 @@ function openCheckoutModal() {
   if (selectedRoomIds.value.length === 0) {
     selectedRoomIds.value = [1]
   }
+  staySendError.value = ''
   isBookingConfirmed.value = false
   isCheckoutOpen.value = true
 }
 
 function closeCheckoutModal() {
+  staySendError.value = ''
   isCheckoutOpen.value = false
 }
 
-function confirmBooking() {
-  const randomNum = Math.floor(10000 + Math.random() * 90000)
-  bookingReferenceCode.value = `AAMBAL-2026-${randomNum}`
-  isBookingConfirmed.value = true
+async function confirmBooking() {
+  if (staySending.value || !isGuestFormValid.value) return
+  staySending.value = true
+  staySendError.value = ''
+  try {
+    await $fetch('/api/cms/forms/book-a-stay/submit', {
+      method: 'POST',
+      body: {
+        first_name: guestForm.value.firstName,
+        last_name: guestForm.value.lastName,
+        email: guestForm.value.email,
+        phone: guestForm.value.phone,
+        checkin_date: guestForm.value.checkIn,
+        checkout_date: guestForm.value.checkOut,
+        number_of_guests: String(guestFormGuests.value),
+        notes: guestForm.value.notes || '',
+      },
+    })
+    isBookingConfirmed.value = true
+  } catch (e) {
+    staySendError.value = 'Sorry, we could not send your request. Please try again or call us.'
+  } finally {
+    staySending.value = false
+  }
 }
 
 function printConfirmation() {
   window.print()
 }
 
-onMounted(() => {
-  window.addEventListener('click', (e) => {
-    if (!e.target.closest('.search-filter-card')) {
-      activePopover.value = null
-    }
+// =================== EVENT ENQUIRY ===================
+const eventTypes = [
+  'Wedding',
+  'Reception',
+  'Engagement',
+  'Birthday Party',
+  'Corporate Event',
+  'Retreat / Conference',
+  'Photoshoot',
+  'Other',
+]
+
+const guestRanges = ['Up to 50', '50–100', '100–200', '200–300', '300+']
+
+const blankForm = () => ({
+  fullName: '',
+  email: '',
+  phone: '',
+  eventType: 'Wedding',
+  eventDate: '',
+  guests: '50–100',
+  website: '', // honeypot
+})
+
+const form = reactive(blankForm())
+const errors = reactive({ fullName: '', email: '', phone: '', eventDate: '' })
+const sending = ref(false)
+const sendError = ref('')
+const submitted = ref(false)
+
+// today in local time, formatted for <input type="date" min="...">
+const today = (() => {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+})()
+
+const prettyDate = computed(() => {
+  if (!form.eventDate) return ''
+  const [y, m, d] = form.eventDate.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   })
 })
+
+const firstName = computed(() => form.fullName.split(' ')[0] || 'there')
+
+const validators = {
+  fullName: (v) => (v.length < 2 ? 'Please enter your full name.' : ''),
+  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Please enter a valid email address.'),
+  phone: (v) => (v.replace(/\D/g, '').length >= 10 ? '' : 'Please enter a valid phone number.'),
+  eventDate: (v) => (!v ? 'Please choose a preferred date.' : v < today ? 'Please choose a future date.' : ''),
+}
+
+function validateField(key) {
+  errors[key] = validators[key](form[key])
+  return !errors[key]
+}
+
+function validateAll() {
+  return Object.keys(validators).map(validateField).every(Boolean)
+}
+
+async function sendEnquiry(payload) {
+  await $fetch('/api/cms/forms/book-a-event/submit', {
+    method: 'POST',
+    body: {
+      full_name: payload.fullName,
+      email: payload.email,
+      phone_number: payload.phone,
+      event_type: [payload.eventType],
+      eventdate: payload.eventDate,
+      expected_guests: [payload.guests],
+    },
+  })
+}
+
+async function submitEnquiry() {
+  sendError.value = ''
+  if (form.website) { submitted.value = true; return } // bot: pretend success, send nothing
+  if (!validateAll()) {
+    document.querySelector('.event-card .has-error input')?.focus()
+    return
+  }
+
+  sending.value = true
+  try {
+    await sendEnquiry({
+      fullName: form.fullName,
+      email: form.email,
+      phone: form.phone,
+      eventType: form.eventType,
+      eventDate: form.eventDate,
+      guests: form.guests,
+    })
+    submitted.value = true
+  } catch (e) {
+    sendError.value = 'Sorry, we could not send your enquiry. Please try again or call us.'
+  } finally {
+    sending.value = false
+  }
+}
+
+function reset() {
+  Object.assign(form, blankForm())
+  Object.keys(errors).forEach((k) => (errors[k] = ''))
+  submitted.value = false
+}
 </script>
 
 <style scoped>
@@ -1128,567 +849,6 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid #183c28;
   outline-offset: 2px;
-}
-
-/* ================= SEARCH BAR ================= */
-.search-filter-card {
-  position: relative;
-  background: #ffffff;
-  border: 1px solid #e5dccb;
-  border-radius: 12px;
-  margin-bottom: 32px;
-  z-index: 20;
-}
-
-.filter-grid {
-  display: grid;
-  grid-template-columns: 1.25fr 1.25fr 1.25fr 1.25fr 1.5fr;
-  align-items: stretch;
-}
-
-.filter-col {
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-right: 1px solid #ede4d5;
-  cursor: pointer;
-  user-select: none;
-}
-
-.filter-col:last-child {
-  border-right: none;
-}
-
-.filter-col:hover,
-.filter-col.is-active {
-  background-color: #fbf7ee;
-}
-
-.filter-col.is-active {
-  border-bottom: 2px solid #183c28;
-}
-
-.filter-col-inner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.filter-icon {
-  color: #3b5e43;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.filter-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.filter-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #857a6e;
-}
-
-.filter-value {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1f1b17;
-  white-space: nowrap;
-}
-
-.chevron-arrow {
-  font-size: 10px;
-  color: #8c8072;
-  margin-left: 8px;
-}
-
-.filter-col.action-col {
-  padding: 8px 12px;
-  justify-content: center;
-  cursor: default;
-}
-
-.filter-col.action-col:hover {
-  background: transparent;
-}
-
-.check-btn {
-  width: 100%;
-  min-height: 48px;
-  background: #183c28;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0 16px;
-  white-space: nowrap;
-}
-
-.check-btn:hover {
-  background: #122f1f;
-}
-
-/* ================= POPOVERS ================= */
-.popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  background: #ffffff;
-  border: 1px solid #ded3bf;
-  border-radius: 10px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-  z-index: 100;
-  padding: 20px;
-  box-sizing: border-box;
-}
-
-.rooms-popover {
-  right: 180px;
-  width: 340px;
-}
-
-.popover-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #f0e6d6;
-}
-
-.popover-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #171412;
-}
-
-.popover-link-btn {
-  background: none;
-  border: none;
-  font-size: 12px;
-  font-weight: 600;
-  color: #c26928;
-  cursor: pointer;
-  text-decoration: underline;
-  padding: 0;
-}
-
-.popover-room-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.popover-room-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #fbf8f2;
-  border: 1px solid transparent;
-}
-
-.popover-room-row.is-selected {
-  background: #f3efe6;
-  border-color: #d6cab5;
-}
-
-.room-checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  flex: 1;
-}
-
-.room-checkbox-label input {
-  display: none;
-}
-
-.custom-checkbox {
-  width: 18px;
-  height: 18px;
-  border: 2px solid #a89c89;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.room-checkbox-label input:checked + .custom-checkbox {
-  background: #183c28;
-  border-color: #183c28;
-}
-
-.room-checkbox-label input:checked + .custom-checkbox::after {
-  content: '✓';
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.room-row-label {
-  display: flex;
-  flex-direction: column;
-}
-
-.room-row-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: #211d19;
-}
-
-.room-row-type {
-  font-size: 12px;
-  color: #6d6356;
-}
-
-.room-qty-control {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.qty-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid #c9bea9;
-  background: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-  color: #383129;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.qty-btn:hover:not(:disabled) {
-  background: #183c28;
-  color: #ffffff;
-  border-color: #183c28;
-}
-
-.qty-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.qty-num {
-  font-size: 14px;
-  font-weight: 700;
-  min-width: 14px;
-  text-align: center;
-  color: #211d19;
-}
-
-.popover-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 12px;
-  border-top: 1px solid #f0e6d6;
-}
-
-.total-rooms-text {
-  font-size: 13px;
-  color: #4b4237;
-}
-
-.popover-done-btn {
-  background: #183c28;
-  color: #ffffff;
-  border: none;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 8px 18px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.popover-done-btn:hover {
-  background: #122f1f;
-}
-
-.popover-done-btn.full-w {
-  width: 100%;
-  padding: 11px 18px;
-  font-size: 14px;
-}
-
-/* Calendar */
-.calendar-popover {
-  left: 0;
-  width: 680px;
-}
-
-.cal-popover-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-}
-
-.cal-summary-pill {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.cal-pill-tag {
-  background: #183c28;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 9999px;
-}
-
-.cal-pill-dates {
-  font-size: 14px;
-  font-weight: 600;
-  color: #2e2822;
-}
-
-.cal-close-btn {
-  background: none;
-  border: none;
-  font-size: 22px;
-  color: #8c7f70;
-  cursor: pointer;
-}
-
-.month-navigation-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.month-nav-btn {
-  background: #f1e7d4;
-  border: none;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 6px 14px;
-  border-radius: 6px;
-  cursor: pointer;
-  color: #2b241c;
-}
-
-.month-nav-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.calendar-instruction-hint {
-  font-size: 12px;
-  color: #7a6e60;
-}
-
-.two-months-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-}
-
-.month-title {
-  text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: #211c18;
-  margin-bottom: 10px;
-}
-
-.cal-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: #948777;
-  margin-bottom: 6px;
-}
-
-.cal-days-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
-}
-
-.cal-day-cell {
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 500;
-  color: #2e2821;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.cal-day-cell:hover:not(.empty-cell):not(.is-disabled) {
-  background: #ebddc5;
-}
-
-.cal-day-cell.day-start,
-.cal-day-cell.day-end {
-  background: #183c28 !important;
-  color: #ffffff !important;
-  font-weight: 700;
-  border-radius: 50%;
-}
-
-.cal-day-cell.in-range {
-  background: #f4ecdc;
-  color: #1b1612;
-  border-radius: 0;
-}
-
-.cal-day-cell.empty-cell {
-  cursor: default;
-}
-
-.cal-day-cell.is-disabled {
-  color: #c9bea9;
-  cursor: not-allowed;
-}
-
-.cal-footer-presets {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid #f0e6d6;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.presets-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.presets-label {
-  font-size: 12px;
-  color: #6a5e50;
-  font-weight: 600;
-}
-
-.preset-chip {
-  background: #fbf8f2;
-  border: 1px solid #ded3c1;
-  font-size: 12px;
-  font-weight: 600;
-  color: #3b332b;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  cursor: pointer;
-}
-
-.preset-chip:hover {
-  background: #183c28;
-  color: #ffffff;
-  border-color: #183c28;
-}
-
-/* Guests */
-.guests-popover {
-  left: 320px;
-  width: 320px;
-}
-
-.guests-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.guest-counter-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.guest-desc {
-  display: flex;
-  flex-direction: column;
-}
-
-.guest-type {
-  font-size: 14px;
-  font-weight: 700;
-  color: #211c18;
-}
-
-.guest-sub {
-  font-size: 12px;
-  color: #7b7062;
-}
-
-.guest-notice {
-  font-size: 12px;
-  color: #706354;
-  line-height: 1.4;
-  background: #fbf8f2;
-  padding: 8px 10px;
-  border-radius: 6px;
-  margin: 0;
-}
-
-/* Availability */
-.availability-popover {
-  right: 0;
-  left: auto;
-  width: 400px;
-  max-width: 92vw;
-}
-
-.stay-summary-card {
-  background: #fbf8f2;
-  border: 1px solid #ede3d2;
-  border-radius: 8px;
-  padding: 14px;
-  margin-bottom: 14px;
-}
-
-.stay-summary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.stay-meta-item {
-  display: flex;
-  flex-direction: column;
-}
-
-.meta-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #8c8072;
-}
-
-.meta-val {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1a1a1a;
-  margin-top: 2px;
 }
 
 /* ================= VIEW FILTER TABS ================= */
@@ -1893,6 +1053,208 @@ textarea:focus-visible {
 
 .reserve-cta-btn:hover {
   background: #122f1f;
+}
+
+/* ================= EVENT ENQUIRY ================= */
+.event-enquiry {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 40px;
+}
+
+.event-card {
+  width: 100%;
+  max-width: 760px;
+  background: #ffffff;
+  border: 1px solid #e5dccb;
+  border-radius: 12px;
+  padding: 40px 44px 32px;
+  box-sizing: border-box;
+}
+
+.event-head {
+  text-align: center;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f0e6d6;
+}
+
+.event-eyebrow {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3b5e43;
+}
+
+.event-title {
+  font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  color: #171412;
+  margin: 8px 0 8px;
+}
+
+.event-sub {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #635749;
+  margin: 0;
+}
+
+.event-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.field--full { grid-column: 1 / -1; }
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b4136;
+  margin-bottom: 6px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 15px;
+  color: #1f1a16;
+  background: #faf8f5;
+  border: 1px solid #cebfab;
+  border-radius: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.field input::placeholder { color: #a89c89; }
+
+.field input:focus,
+.field select:focus {
+  background: #ffffff;
+  border-color: #183c28;
+  outline: 2px solid rgba(24, 60, 40, 0.2);
+  outline-offset: 1px;
+}
+
+.select-wrap { position: relative; }
+.select-wrap::after {
+  content: '\25BE';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: #8c8072;
+  pointer-events: none;
+}
+.select-wrap select { padding-right: 36px; cursor: pointer; }
+
+.field.has-error input { border-color: #b3402a; background: #fffaf8; }
+.field-error { font-size: 12px; color: #b3402a; margin-top: 5px; }
+.field-hint  { font-size: 12px; color: #7b7062; margin-top: 5px; }
+
+/* honeypot: hidden from people and screen readers */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.send-error {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #8f2f1d;
+  background: #fbeeea;
+  border: 1px solid #efcfc6;
+  border-radius: 8px;
+}
+
+.submit-btn {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 24px;
+  padding: 0 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #183c28;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.submit-btn:hover:not(:disabled) { background: #122f1f; }
+.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.submit-btn--ghost {
+  max-width: 320px;
+  margin-inline: auto;
+  color: #183c28;
+  background: #f2e9dc;
+}
+.submit-btn--ghost:hover:not(:disabled) { background: #eadcc6; }
+
+.event-footnote {
+  margin: 14px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: #857868;
+}
+
+.event-success {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 48px;
+}
+.event-success .event-sub { max-width: 520px; margin-bottom: 8px; }
+.event-success .event-title { margin-bottom: 14px; }
+
+.success-badge {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  color: #ffffff;
+  background: #183c28;
+  border-radius: 50%;
+}
+
+@media (max-width: 640px) {
+  .event-card { padding: 28px 20px 24px; }
+  .event-grid { grid-template-columns: 1fr; gap: 16px; }
+
+  /* 16px stops iOS Safari zooming the page when a field is focused */
+  .field input,
+  .field select { font-size: 16px; }
+
+  .submit-btn { min-height: 54px; letter-spacing: 0.12em; }
 }
 
 /* ================= SUMMARY BAR ================= */
@@ -2656,43 +2018,15 @@ textarea:focus-visible {
     border-right: none;
     border-bottom: 1px solid #eee5d7;
   }
-  .filter-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .filter-col {
-    border-bottom: 1px solid #ede4d5;
-  }
-  .filter-col.action-col {
-    grid-column: 1 / -1;
-  }
-  .calendar-popover {
-    width: 90vw;
-    left: 5%;
-  }
-  .two-months-grid {
-    grid-template-columns: 1fr;
-  }
-  .rooms-popover,
-  .guests-popover {
-    right: 10px;
-    left: auto;
-    width: 320px;
-  }
-  .availability-popover {
-    width: 90vw;
-    right: 5%;
-  }
 }
 
 @media (max-width: 768px) {
+  .booking-page { padding: 24px 16px 80px; }
   .card-left-content {
     grid-template-columns: 1fr;
   }
   .room-image-slider {
     height: 240px;
-  }
-  .filter-grid {
-    grid-template-columns: 1fr;
   }
   .checkout-two-col {
     grid-template-columns: 1fr;

@@ -1,5 +1,5 @@
 <template>
-  <section class="activities">
+  <section id="activities" class="activities">
     <div class="activities__card">
       <!-- MEDIA -->
       <div class="activities__media">
@@ -33,10 +33,10 @@
             {{ pad(index + 1) }} &nbsp;—&nbsp; {{ pad(slides.length) }}
           </p>
           <h2 class="activities__title">
-            <span ref="italicEl" class="activities__italic">{{ current.italic }}</span>
-            <span ref="boldEl" class="activities__bold">{{ current.bold }}</span>
+            <span ref="italicEl" class="activities__italic">{{ current?.italic }}</span>
+            <span ref="boldEl" class="activities__bold">{{ current?.bold }}</span>
           </h2>
-          <p ref="descEl" class="activities__desc">{{ current.desc }}</p>
+          <p ref="descEl" class="activities__desc">{{ current?.desc }}</p>
         </div>
 
         <div class="activities__track">
@@ -51,32 +51,37 @@
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { gsap } from 'gsap'
 
-// Images from assets/images/ (imported so Nuxt bundles and optimises them)
-import grillingImg from '~/assets/images/grilling.jpeg'
-import fishingImg from '~/assets/images/fishing.jpeg'
-import weddingImg from '~/assets/images/wedding.jpeg'
-import bdayImg from '~/assets/images/bday.jpeg'
-import oldpeopleImg from '~/assets/images/oldpeople.jpeg'
-import petsImg from '~/assets/images/pets.jpeg'
-import badmintonImg from '~/assets/images/baddminton.jpeg'
-import poolImg from '~/assets/images/pool.jpeg'
+const props = defineProps({
+  activities: { type: Object, default: null },
+})
 
 // Seconds each card stays on screen before auto-advancing
 const DURATION = 5
 
-const slides = [
-  { id: 'grilling',  italic: 'Sizzling &',      bold: 'Grilling',           desc: 'Fire up the grill under open skies, with fresh flavours served beside the river.', image: grillingImg },
-  { id: 'fishing',   italic: 'Quiet Waters &',  bold: 'Fishing',            desc: 'Cast a line at dawn and let the calm of the riverside set the pace of your day.', image: fishingImg },
-  { id: 'wedding',   italic: 'Vows Under',      bold: 'Wedding Ceremonies', desc: 'Exchange vows in lush greenery, with elegant event spaces made for your special day.', image: weddingImg },
-  { id: 'birthday',  italic: 'Candlelight &',   bold: 'Celebrations',       desc: 'Mark every birthday with music, laughter and a table set just for the occasion.', image: bdayImg },
-  { id: 'elders',    italic: 'Time Well Spent', bold: 'With Our Elders',    desc: 'Stories, games and gentle laughter, creating memories for every generation.', image: oldpeopleImg },
-  { id: 'pets',      italic: 'Happy Tails &',   bold: 'Pets',               desc: 'Bring your four-legged family along to romp across the open green spaces.', image: petsImg },
-  { id: 'badminton', italic: 'Quick Rallies',   bold: 'Badminton',          desc: 'Serve, smash and share a laugh on our court surrounded by the greenery.', image: badmintonImg },
-  { id: 'pool',      italic: 'Cool Off in',     bold: 'The Pool',           desc: 'Slip into the water and unwind, with the sound of the river as your soundtrack.', image: poolImg },
-]
+function parseTitle(html = '') {
+  const matches = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)]
+  const strip = (s = '') => s.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim()
+  return {
+    italic: strip(matches[0]?.[1] ?? ''),
+    bold: strip(matches[1]?.[1] ?? ''),
+  }
+}
+
+const slides = computed(() =>
+  (props.activities?.slider ?? []).map((item, i) => {
+    const { italic, bold } = parseTitle(item.title)
+    return {
+      id: i,
+      italic,
+      bold,
+      desc: item.description,
+      image: item.image?.url ?? '',
+    }
+  })
+)
 
 const index = ref(0)
-const current = computed(() => slides[index.value])
+const current = computed(() => slides.value[index.value])
 const pad = (n) => String(n).padStart(2, '0')
 
 // Tracks images that failed to load so the card background shows instead of a broken icon
@@ -107,10 +112,10 @@ function startAuto() {
 
 /* ---------- NAVIGATION ---------- */
 function next() {
-  goTo((index.value + 1) % slides.length, 1)
+  goTo((index.value + 1) % slides.value.length, 1)
 }
 function prev() {
-  goTo((index.value - 1 + slides.length) % slides.length, -1)
+  goTo((index.value - 1 + slides.value.length) % slides.value.length, -1)
 }
 function goTo(i, dir = 1) {
   if (i === index.value || busy) return
@@ -157,7 +162,9 @@ function animate(from, to, dir) {
 
 onMounted(() => {
   wraps.forEach((w, k) => gsap.set(w, { zIndex: k === 0 ? 2 : 0 }))
-  gsap.fromTo(imgs[0], { scale: 1.15 }, { scale: 1, duration: 1.6, ease: 'power3.out' })
+  if (imgs[0]) {
+    gsap.fromTo(imgs[0], { scale: 1.15 }, { scale: 1, duration: 1.6, ease: 'power3.out' })
+  }
   gsap.fromTo(
     [countEl.value, italicEl.value, boldEl.value, descEl.value],
     { y: 30, opacity: 0 },

@@ -1,12 +1,8 @@
 <template>
   <section class="why">
     <div class="why__inner">
-      <p class="why__eyebrow">A stay, your way</p>
-      <h2 class="why__title">Why are you here?</h2>
-      <p class="why__sub">
-        Come for deep rest or bring your favourite people. The house is yours
-        to make a little world of.
-      </p>
+      <h2 class="why__title" v-html="whyHere?.title"></h2>
+      <p class="why__sub">{{ whyHere?.description }}</p>
 
       <div class="why__links">
         <NuxtLink v-for="link in links" :key="link.id" :to="link.to" class="why__link">
@@ -22,10 +18,18 @@
 </template>
 
 <script setup>
-const links = [
-  { id: 'rooms', num: '01', label: 'Book a room', to: { path: '/book', query: { type: 'room' }, hash: '#booking-content' } },
-  { id: 'events', num: '02', label: 'Host an event', to: { path: '/book', query: { type: 'event' }, hash: '#booking-content' } },
-]
+const props = defineProps({
+  whyHere: { type: Object, default: null },
+})
+
+const links = computed(() =>
+  (props.whyHere?.book_room_or_event ?? []).map((item) => ({
+    id: item.number,
+    num: String(item.number).padStart(2, '0'),
+    label: item.title,
+    to: `/${String(item.link || '').replace(/^\/+/, '')}`,
+  }))
+)
 </script>
 
 <style scoped>

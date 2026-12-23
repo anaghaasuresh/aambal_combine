@@ -2,6 +2,13 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+  runtimeConfig: {
+    public: {
+      baseUrl: process.env.NUXT_PUBLIC_BASE_URL || '',
+      liveBranch: process.env.NUXT_PUBLIC_LIVE_BRANCH || '',
+      currentBranch: process.env.NUXT_PUBLIC_CURRENT_BRANCH || '',
+    },
+  },
   css: ['~/assets/css/main.css'],
   app: {
     head: {

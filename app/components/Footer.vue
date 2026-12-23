@@ -4,7 +4,7 @@
       <!-- Centre content -->
       <div class="footer__center">
         <div class="address">
-          <h2 class="address-title" data-anim="line">AAMBAL RESORT &amp; EVENTS</h2>
+          <h2 class="address-title" data-anim="line" v-html="footer?.title"></h2>
         </div>
 
         <!-- Contact icons: each one is a real link -->
@@ -21,35 +21,7 @@
               :rel="item.external ? 'noopener noreferrer' : undefined"
               @click="onLinkClick($event, item)"
             >
-              <!-- Location -->
-              <svg v-if="item.key === 'location'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 21.5s-7-6.1-7-11.6a7 7 0 0 1 14 0c0 5.5-7 11.6-7 11.6z" />
-                <circle cx="12" cy="9.8" r="2.6" fill="currentColor" />
-              </svg>
-
-              <!-- Phone -->
-              <svg v-else-if="item.key === 'phone'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6.6 3h3l1.6 4.4-2.1 1.5a11.2 11.2 0 0 0 5 5l1.5-2.1L20 13.4v3.2a2.4 2.4 0 0 1-2.6 2.4C10 18.5 5.500 14 5 6.600A2.4 2.4 0 0 1 6.600 3z" />
-              </svg>
-
-              <!-- WhatsApp -->
-              <svg v-else-if="item.key === 'whatsapp'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3.200 20.800l1.500-4.900A8.600 8.600 0 1 1 8 19.300l-4.800 1.500z" />
-                <path d="M9.300 7.900c-.4.400-.7 1-.5 1.900.4 1.700 2.300 4 4.700 4.800.9.300 1.600 0 2-.5l.4-.8-2-1-.9.800a4.600 4.600 0 0 1-2.300-2.300l.8-.9-.9-2.100-1.300.1z" fill="currentColor" stroke="none" />
-              </svg>
-
-              <!-- Instagram -->
-              <svg v-else-if="item.key === 'instagram'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3.500" y="3.500" width="17" height="17" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle cx="17.200" cy="6.800" r="1" fill="currentColor" stroke="none" />
-              </svg>
-
-              <!-- Email -->
-              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="1.500" />
-                <path d="M3.500 6.500l8.500 7 8.500-7" />
-              </svg>
+              <Icon :icon="item.icon" aria-hidden="true" />
             </a>
           </template>
         </nav>
@@ -57,7 +29,7 @@
         <!-- KERALA, INDIA flanked by lines -->
         <div class="region" data-anim="ctn">
           <span class="region-line" aria-hidden="true"></span>
-          <span class="region-text">KERALA, INDIA</span>
+          <span class="region-text">{{ footer?.location_line }}</span>
           <span class="region-line" aria-hidden="true"></span>
         </div>
       </div>
@@ -68,18 +40,25 @@
 
         <div class="bottom-content">
           <div class="bottom-left" data-anim="line">
-            <p class="legal-copy">&copy; 2026 AAMBAL RESORT</p>
+            <p class="legal-copy">{{ footer?.bottomline_copyright_labe }}</p>
             <div class="legal-links">
-              <a href="#privacy" class="legal-link">PRIVACY POLICY</a>
-              <span class="dot">&bull;</span>
-              <a href="#terms" class="legal-link">TERMS OF USE</a>
+              <template v-for="(link, i) in footer?.privacy_policy ?? []" :key="i">
+                <span v-if="i > 0" class="dot">&bull;</span>
+                <a :href="link.url" class="legal-link">{{ link.label }}</a>
+              </template>
             </div>
           </div>
 
           <div class="bottom-right" data-anim="line">
-            <img src="/logo.png" alt="Aambal Resort" class="mini-lotus" @error="onImgError" />
+            <img
+              v-if="footer?.logo?.url"
+              :src="footer.logo.url"
+              :alt="footer.logo.alt_text || 'Aambal Resort'"
+              class="mini-lotus"
+              @error="onImgError"
+            />
             <span class="sep">|</span>
-            <span class="loc-text">KERALA, INDIA</span>
+            <span class="loc-text">{{ footer?.bottom_line_location }}</span>
           </div>
         </div>
       </div>
@@ -89,6 +68,7 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { Icon } from '@iconify/vue'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 
@@ -97,41 +77,33 @@ if (typeof window !== 'undefined') {
 }
 
 
-const PHONE = '919447036444'
-const WHATSAPP = '919447036444'
-const EMAIL = 'aambalresort@gmail.com'
-const INSTAGRAM = 'YOUR_HANDLE'
+const props = defineProps({
+  footer: { type: Object, default: null },
+})
 
-const contacts = [
-  {
-    key: 'location',
-    label: 'Find Aambal Resort on Google Maps',
-    href: 'https://www.google.com/maps/search/?api=1&query=Aambal+Resort+and+Events+Chengamanad+Kerala',
-    external: true,
-  },
-  {
-    key: 'phone',
-    label: 'Call us',
-    href: `tel:+${PHONE}`,
-  },
-  {
-    key: 'whatsapp',
-    label: 'Chat with us on WhatsApp',
-    href: `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello Aambal Resort, I would like to enquire about a stay.')}`,
-    external: true,
-  },
-  {
-    key: 'instagram',
-    label: 'Follow us on Instagram',
-    href: `https://www.instagram.com/${INSTAGRAM}/`,
-    external: true,
-  },
-  {
-    key: 'email',
-    label: 'Email us',
-    href: `mailto:${EMAIL}`,
-  },
-]
+const ICON_MAP = {
+  location: 'solar:map-point-linear',
+  phone: 'solar:phone-bold',
+  whatsapp: 'mdi:whatsapp',
+  instagram: 'mdi:instagram',
+  email: 'solar:letter-linear',
+}
+
+const contacts = computed(() =>
+  (props.footer?.social_icons ?? []).map((item, i) => {
+    const key = item.iconname || `social-${i}`
+    const icon = key.includes(':') ? key : (ICON_MAP[key] || key)
+    const href = item.iconurl || '#'
+    const external = /^https?:\/\//i.test(href)
+    return {
+      key,
+      icon,
+      label: key,
+      href,
+      external,
+    }
+  })
+)
 
 const footerEl = ref(null)
 const footerInner = ref(null)
@@ -139,11 +111,12 @@ const footerInner = ref(null)
 // mailto: does nothing on desktops with no mail app set up, so on desktop
 // the email icon opens Gmail's compose window instead. Phones keep mailto:.
 function onLinkClick(e, item) {
-  if (item.key !== 'email') return
+  if (item.key !== 'email' && !item.href.startsWith('mailto:')) return
   if (window.matchMedia('(pointer: coarse)').matches) return
   e.preventDefault()
+  const emailAddr = item.href.replace(/^mailto:/i, '')
   window.open(
-    `https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}`,
+    `https://mail.google.com/mail/?view=cm&fs=1&to=${emailAddr}`,
     '_blank',
     'noopener,noreferrer'
   )
@@ -303,6 +276,10 @@ onBeforeUnmount(() => {
   will-change: transform, opacity;
 }
 
+.address-title :deep(p) {
+  margin: 0;
+}
+
 
 .contact-row {
   margin-top: clamp(2.5rem, 6vh, 4.5rem);
@@ -321,7 +298,7 @@ onBeforeUnmount(() => {
   transition: color 0.25s ease, transform 0.25s ease;
 }
 
-.contact-link svg {
+.contact-link :deep(svg) {
   width: clamp(20px, 1.9vw, 32px);
   height: clamp(20px, 1.9vw, 32px);
   display: block;
@@ -345,7 +322,7 @@ onBeforeUnmount(() => {
   opacity: 0.9;
 }
 
-/* ---------- Region row ---------- */
+
 .region {
   margin-top: clamp(1.2rem, 3vh, 2rem);
   display: flex;
@@ -371,7 +348,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* ---------- Bottom bar ---------- */
+
 .footer__bottom {
   width: 100%;
   padding: 0 3% 32px;
@@ -488,8 +465,40 @@ onBeforeUnmount(() => {
     transform: none;
   }
 }
+
+/* ---------- MOBILE: remove the big empty gap ----------
+   On desktop the footer is exactly one screen tall (100vh) and the bottom bar is pushed
+   to the bottom. On a tall phone that leaves a large empty band, so here the footer is only
+   as tall as its content. Keep this block LAST so it overrides the rules above. */
+@media (max-width: 700px) {
+  .footer__inner {
+    justify-content: space-between;   /* bottom bar stays pinned to the bottom */
+  }
+
+  .footer__center {
+    flex: 1;                          /* takes all the space above the bottom bar */
+    justify-content: center;          /* title, icons and region stay centred in it */
+    padding-top: 0;
+    gap: clamp(24px, 4vh, 40px);
+  }
+
+  .contact-row,
+  .region {
+    margin-top: 0;                    /* the gap above now controls the spacing */
+  }
+
+  .footer__bottom {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));  /* clears the iPhone home bar */
+  }
+}
+
+@media (max-width: 640px) {
+  .focus-section { background-color: #0f3a1c; }  /* match the palms */
+
+  .focus-img--bg,
+  .focus-img--woman {
+    object-fit: contain;
+    object-position: center;
+  }
+}
 </style>
-
-
-
-

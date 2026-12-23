@@ -7,7 +7,7 @@
       ref="footerWrapperRef"
       :style="{ pointerEvents: footerActive ? 'auto' : 'none' }"
     >
-      <Footer ref="footerCompRef" />
+      <Footer ref="footerCompRef" :footer="footerBlock" />
     </div>
 
     <!-- 2. Main Page Content at z-index 2 -->
@@ -16,7 +16,7 @@
       ref="mainContentRef"
       :style="{ paddingBottom: paddingHeight + 'px' }"
     >
-      <AppNavbar />
+      <AppNavbar :header="headerBlock" />
       <slot />
     </div>
   </div>
@@ -35,8 +35,22 @@ if (typeof window !== 'undefined') {
 }
 
 // Grab Nuxt context at setup time (calling useNuxtApp after an `await` can lose context)
-const { $lenis } = useNuxtApp()
+const { $lenis, $api } = useNuxtApp()
 const route = useRoute()
+
+const { data: globalRes } = await useAsyncData('global', () =>
+  $api('single-types', 'global')
+)
+const headerBlock = computed(() =>
+  (globalRes.value?.data?.content_blocks ?? []).find(
+    (b) => b.component_key === 'header'
+  )?.data ?? null
+)
+const footerBlock = computed(() =>
+  (globalRes.value?.data?.content_blocks ?? []).find(
+    (b) => b.component_key === 'footer'
+  )?.data ?? null
+)
 
 const footerWrapperRef = ref(null)
 const footerCompRef = ref(null)
@@ -45,12 +59,14 @@ const mainContentRef = ref(null)
 const paddingHeight = ref(0)
 const transitionDistance = ref(0)
 const footerActive = ref(false)
+const footerProgress = useState('footerProgress', () => 0)
 
 // Fraction of the scroll range over which the green footer panel fades in/out
 const PANEL_FADE_RANGE = 0.25
 
 let ctx = null
 let resizeTimer = null
+let contentObserver = null
 
 async function updateSizes() {
   if (typeof window === 'undefined') return
@@ -73,12 +89,52 @@ function onResize() {
   resizeTimer = setTimeout(updateSizes, 150)
 }
 
+function waitForContentReady(timeoutMs = 2500) {
+  if (typeof window === 'undefined' || !mainContentRef.value) return Promise.resolve()
+  const imgs = Array.from(mainContentRef.value.querySelectorAll('img'))
+  const pending = imgs
+    .filter((img) => !img.complete)
+    .map(
+      (img) =>
+        new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true })
+          img.addEventListener('error', resolve, { once: true })
+        }),
+    )
+  const fontsReady = document.fonts?.ready ?? Promise.resolve()
+  const allReady = Promise.all([fontsReady, ...pending])
+  const timer = new Promise((resolve) => setTimeout(resolve, timeoutMs))
+  return Promise.race([allReady, timer])
+}
+
 watch(
   () => route.fullPath,
   async () => {
+    if (typeof window !== 'undefined') {
+      $lenis?.stop()
+      document.documentElement.style.overflow = 'hidden'
+    }
     await nextTick()
-    ScrollTrigger.refresh()
-    if ($lenis) $lenis.resize()
+    await waitForContentReady()
+    await updateSizes()
+    if (typeof window !== 'undefined') {
+      document.documentElement.style.overflow = ''
+    }
+    if (route.path !== '/' || (route.hash && route.hash !== '#hero')) {
+      $lenis?.start()
+    }
+    if (route.hash && route.hash !== '#hero') {
+      const hash = route.hash
+      setTimeout(() => {
+        const el = document.querySelector(hash)
+        if (!el) return
+        if ($lenis) {
+          $lenis.scrollTo(el, { offset: -80 })
+        } else {
+          el.scrollIntoView({ behavior: 'smooth' })
+        }
+      }, 150)
+    }
   },
 )
 
@@ -88,6 +144,17 @@ onMounted(async () => {
 
   await updateSizes()
   window.addEventListener('resize', onResize)
+
+  if (mainContentRef.value && typeof ResizeObserver !== 'undefined') {
+    contentObserver = new ResizeObserver(() => {
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        ScrollTrigger.refresh()
+        if ($lenis) $lenis.resize()
+      }, 100)
+    })
+    contentObserver.observe(mainContentRef.value)
+  }
 
   ctx = gsap.context(() => {
     const main = mainContentRef.value
@@ -104,6 +171,7 @@ onMounted(async () => {
       scrub: true,
       onUpdate: (self) => {
         const p = self.progress
+        footerProgress.value = p
 
         gsap.set(wrapper, {
           opacity: Math.min(1, p / PANEL_FADE_RANGE),
@@ -115,6 +183,7 @@ onMounted(async () => {
       },
       onLeaveBack: () => {
         gsap.set(wrapper, { opacity: 0, visibility: 'hidden' })
+        footerProgress.value = 0
         footerActive.value = false
         footerCompRef.value?.setAnimationProgress?.(0)
       },
@@ -127,6 +196,7 @@ onUnmounted(() => {
     window.removeEventListener('resize', onResize)
   }
   clearTimeout(resizeTimer)
+  contentObserver?.disconnect()
   if (ctx) ctx.revert()
 })
 </script>

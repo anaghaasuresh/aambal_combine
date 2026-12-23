@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { TITLE_PATH } from "~/utils/placesTitlePath";
-import cochinAirport from "~/assets/images/airport.png";
-import metroAluva from "~/assets/images/metro.jpg";
-import railwayAluva from "~/assets/images/aluvarail.jpg";
-import mattancherry from "~/assets/images/palace.avif";
-import keralaMuseum from "~/assets/images/museum.avif";
-import hillPalace from "~/assets/images/hillpalace.avif";
-import indoPortuguese from "~/assets/images/indomuseum.avif";
-import athirappilly from "~/assets/images/waterfall.avif";
+
+const props = defineProps<{
+  places?: { title?: string | null; nearby_places?: any[] } | null;
+}>();
 
 const { $lenis } = useNuxtApp();
 
@@ -18,18 +14,35 @@ type Stop = {
   alt: string;
   description: string;
   image: string;
+  popupDistance: string;
+  popupTitle: string;
+  popupBottomText: string;
+  btnLabel: string;
 };
 
-const stops: Stop[] = [
-  { num: "01", distance: "6.7 KM", title: "Cochin International Airport", alt: "Cochin International Airport Architectural Hangar", description: "The world's first fully solar-powered airport, marrying traditional Kerala architectural roofs with sweeping glass atrium terminals.", image: cochinAirport },
-  { num: "02", distance: "8.4 KM", title: "Railway Station Aluva", alt: "Aluva Railway Platform in Sunrise Light", description: "Historic rail stop overlooking the Periyar River banks, kissed by golden morning light and passenger trains heading across South India.", image: railwayAluva },
-  { num: "03", distance: "7.0 KM", title: "Metro Aluva", alt: "Modern Rapid Transit Train in Canopy Station", description: "Sleek rapid transit station connecting travelers smoothly to Cochin city center, Marine Drive, and Kochi water metro ferries.", image: metroAluva },
-  { num: "04", distance: "9.0 KM", title: "Kerala Museum", alt: "Traditional Kerala Museum with Bougainvillea Courtyard", description: "Surrounded by vibrant bougainvillea, this serene cultural enclave showcases centuries of Kerala fine arts, statues, and historical tableaux.", image: keralaMuseum },
-  { num: "05", distance: "13.0 KM", title: "Indo-Portuguese Museum", alt: "Colonial Azulejo Tile Architectural Facade", description: "A testament to Fort Kochi's rich colonial heritage, featuring ornamental blue azulejo tiles, carved teak altars, and vestments.", image: indoPortuguese },
-  { num: "06", distance: "30.0 KM", title: "Hill Palace Museum", alt: "Hill Palace Sprawling Estate under Ancient Shade Trees", description: "The largest archaeological palace complex in Kerala, nestled under centuries-old banyan canopies with royal carriage collections and golden thrones.", image: hillPalace },
-  { num: "07", distance: "37.0 KM", title: "Mattancherry Palace", alt: "Mattancherry Palace Historic Colonial Courtyard with Palms", description: "Also known as the Dutch Palace, celebrated for its legendary mythological murals executed in warm earth tempera hues and wood ceilings.", image: mattancherry },
-  { num: "08", distance: "44.0 KM", title: "Athirapally Waterfalls", alt: "Lush Tropical Waterfall Plunging into Rocky River", description: "Lush tropical cascades gushing over dark granite cliffs and tranquil emerald backwaters sheltered by coconut palms.", image: athirappilly },
-];
+const titleParagraphs = computed(() => {
+  const html = props.places?.title || "";
+  const matches = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)];
+  return matches.map((m) => m[1].replace(/<[^>]*>/g, "").trim());
+});
+
+const headingTitle = computed(() => titleParagraphs.value[0] || "");
+const headingQuote = computed(() => titleParagraphs.value[1] || "");
+
+const stops = computed<Stop[]>(() =>
+  (props.places?.nearby_places ?? []).map((item: any, i: number) => ({
+    num: String(i + 1).padStart(2, "0"),
+    distance: item.distance || "",
+    title: item.name_of_place || "",
+    alt: item.image?.alt_text || item.name_of_place || "",
+    description: item.popupdesc || "",
+    image: item.image?.url || "",
+    popupDistance: item.popupdistance || item.distance || "",
+    popupTitle: item.popuptitle || item.name_of_place || "",
+    popupBottomText: item.popupbottomtext || "",
+    btnLabel: item.btnlabel || "",
+  }))
+);
 
 /* ---------- title "pen" geometry (viewBox 780 x 120) ---------- */
 const TITLE = {
@@ -235,7 +248,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootRef" class="places-explore" id="places">
     <section class="hero">
-      <h1 class="visually-hidden">Places to Explore</h1>
+      <h1 class="visually-hidden">{{ headingTitle }}</h1>
 
       <div class="heading">
         <svg class="title-script" :viewBox="`0 0 ${TITLE.W} ${TITLE.H}`" aria-hidden="true" focusable="false">
@@ -257,7 +270,7 @@ onBeforeUnmount(() => {
           <circle class="writing-tip" :cx="tipCx" :cy="TITLE.tipY" r="3.2" :opacity="tipOpacity" />
         </svg>
 
-        <p class="hero__quote">"Riverside Bliss, Unforgettable Memories"</p>
+        <p class="hero__quote">{{ headingQuote }}</p>
       </div>
     </section>
 
@@ -326,12 +339,12 @@ onBeforeUnmount(() => {
               <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
             </svg>
           </button>
-          <span class="modal__distance">{{ activeStop?.distance }}</span>
-          <h3 id="modalTitle" class="modal__title">{{ activeStop?.title }}</h3>
+          <span class="modal__distance">{{ activeStop?.popupDistance }}</span>
+          <h3 id="modalTitle" class="modal__title">{{ activeStop?.popupTitle }}</h3>
           <p class="modal__desc">{{ activeStop?.description }}</p>
           <div class="modal__footer">
-            <span class="modal__footer-label">Riverside Exploration Guide</span>
-            <button class="modal__btn" type="button" @click="closeModal">Got It</button>
+            <span class="modal__footer-label">{{ activeStop?.popupBottomText }}</span>
+            <button class="modal__btn" type="button" @click="closeModal">{{ activeStop?.btnLabel }}</button>
           </div>
         </div>
       </div>
@@ -340,8 +353,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* ---------- theme: the hero's variables ---------- */
-.places-explore {
+/* ---------- theme variables ----------
+   Defined on BOTH the section and the modal: the modal is teleported to <body>,
+   so it can't inherit variables from .places-explore. */
+.places-explore,
+.modal {
   --bg: var(--color-cream, #f4efe6);
   --ink: var(--color-green, #24382c);
   --gold: var(--color-gold, #d4900f);
@@ -352,9 +368,11 @@ onBeforeUnmount(() => {
   --line: color-mix(in srgb, var(--gold) 30%, transparent);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --font-num: "Crimson Text", Georgia, serif;
+}
 
+.places-explore {
   position: relative;
-  isolation: isolate; 
+  isolation: isolate;
   overflow-x: hidden;
   color: var(--ink-soft);
   background: var(--bg);
@@ -363,7 +381,8 @@ onBeforeUnmount(() => {
   font-family: inherit;
   -webkit-font-smoothing: antialiased;
 }
-.places-explore *, .places-explore *::before, .places-explore *::after { box-sizing: border-box; }
+.places-explore *, .places-explore *::before, .places-explore *::after,
+.modal, .modal *, .modal *::before, .modal *::after { box-sizing: border-box; }
 
 /* soft cream fade at the top, so the dot pattern doesn't start with a hard edge */
 .places-explore::before {
@@ -394,24 +413,23 @@ onBeforeUnmount(() => {
   margin: -0.25rem 0 0;
   font-family: var(--font-heading, Georgia, serif);
   font-style: italic;
-  font-size: clamp(1.125rem, 2.2vw, 1.5rem);
+  font-size: clamp(1.05rem, 2.2vw, 1.5rem);
   letter-spacing: 0.02em;
   color: var(--ink-faint);
+  text-wrap: balance;
 }
 
-/* ---------- journey: compact zigzag ---------- */
+/* ---------- journey: compact zigzag (desktop) ---------- */
 .journey { max-width: 70rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
 .journey__list { position: relative; display: flex; flex-direction: column; gap: 1.5rem; padding-bottom: 6rem; }
 .journey__trail { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .journey__trail-svg { width: 100%; height: 100%; overflow: visible; }
 
-/* trail colours follow the theme */
 .trail-base { stroke: var(--line); }
 .trail-stop--a { stop-color: var(--gold); }
 .trail-stop--b { stop-color: var(--gold); }
 .trail-stop--c { stop-color: var(--gold-deep); }
 .trail-plane { fill: var(--gold-deep); }
-
 
 .stop {
   position: relative; z-index: 1; display: flex; align-items: center; gap: 1.25rem; width: 58%;
@@ -432,12 +450,20 @@ onBeforeUnmount(() => {
   transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease);
 }
 .stop--left .stop__card { --tilt: -1.6deg; }
-.stop__card:hover {
-  transform: rotate(0deg) translateY(-6px) scale(1.02);
-  box-shadow: 0 26px 40px -12px color-mix(in srgb, var(--gold) 35%, transparent), 0 6px 14px color-mix(in srgb, var(--ink) 14%, transparent);
-}
 .stop__card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 700ms var(--ease); }
-.stop__card:hover img { transform: scale(1.05); }
+
+/* hover effects only on devices that really hover (no "stuck" hover after a tap on phones) */
+@media (hover: hover) {
+  .stop__card:hover {
+    transform: rotate(0deg) translateY(-6px) scale(1.02);
+    box-shadow: 0 26px 40px -12px color-mix(in srgb, var(--gold) 35%, transparent), 0 6px 14px color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .stop__card:hover img { transform: scale(1.05); }
+  .stop__btn:hover { background: var(--gold); color: var(--bg); }
+  .stop__btn:hover svg { transform: translateX(2px); }
+  .modal__close:hover { background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--ink); }
+  .modal__btn:hover { background: transparent; color: var(--gold-deep); }
+}
 
 .stop__meta { flex: 1 1 0; min-width: 0; text-align: left; }
 .stop__num {
@@ -450,7 +476,6 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
   color: var(--gold-deep);
 }
-
 .stop__distance {
   display: block;
   margin-bottom: 0.35rem;
@@ -462,34 +487,35 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
   color: var(--gold);
 }
-
 .stop__title {
   margin: 0 0 0.75rem;
   font-family: var(--font-heading, Georgia, serif);
   font-weight: 500; line-height: 1.2;
   font-size: clamp(1.05rem, 1.6vw, 1.35rem);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .stop__btn {
   display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
   border-radius: 50%; border: 1px solid var(--gold); background: none; color: var(--gold);
   cursor: pointer; transition: background 300ms, color 300ms;
+  -webkit-tap-highlight-color: transparent;
 }
-.stop__btn:hover { background: var(--gold); color: var(--bg); }
 .stop__btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .stop__btn svg { width: 0.9rem; height: 0.9rem; transition: transform 300ms; }
-.stop__btn:hover svg { transform: translateX(2px); }
 
-
+/* ---------- popup ---------- */
 .modal {
   position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem;
   background: color-mix(in srgb, var(--ink) 55%, transparent); backdrop-filter: blur(4px);
   opacity: 0; pointer-events: none; transition: opacity 300ms;
+  overscroll-behavior: contain;
 }
 .modal--open { opacity: 1; pointer-events: auto; }
 .modal__card {
-  position: relative; width: 100%; max-width: 28rem; padding: 1.5rem;
+  position: relative; width: 100%; max-width: 28rem; max-height: 90vh; max-height: 90svh; overflow-y: auto;
+  padding: 1.5rem;
   background: var(--bg); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); border-radius: 1.5rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); color: var(--ink);
   transform: scale(0.95); transition: transform 300ms;
@@ -500,43 +526,110 @@ onBeforeUnmount(() => {
   display: flex; align-items: center; justify-content: center; background: none; color: var(--ink-pale); cursor: pointer;
   transition: background 200ms, color 200ms;
 }
-.modal__close:hover { background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--ink); }
 .modal__close svg { width: 1.25rem; height: 1.25rem; }
 .modal__distance {
   display: inline-block; margin-bottom: 0.25rem; font-family: var(--font-num); font-size: 0.75rem; letter-spacing: 0.16em;
   text-transform: uppercase; font-weight: 600; color: var(--gold-deep);
 }
-.modal__title { margin: 0 0 0.75rem; font-family: var(--font-heading, Georgia, serif); font-weight: 500; font-size: 1.5rem; color: var(--ink); }
+.modal__title { margin: 0 2.5rem 0.75rem 0; font-family: var(--font-heading, Georgia, serif); font-weight: 500; font-size: 1.5rem; color: var(--ink); }
 .modal__desc { margin: 0 0 1.5rem; font-size: 0.875rem; line-height: 1.625; color: var(--ink-soft); }
-.modal__footer { display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--line); }
+.modal__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .modal__footer-label { font-family: var(--font-heading, Georgia, serif); font-style: italic; font-size: 0.85rem; color: var(--ink-pale); }
 .modal__btn {
   padding: 0.6rem 1.4rem; border: 1px solid var(--gold); border-radius: 999px;
   background: var(--gold); color: var(--bg);
   font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
-  cursor: pointer; transition: background 200ms, color 200ms;
+  cursor: pointer; transition: background 200ms, color 200ms; white-space: nowrap;
 }
-.modal__btn:hover { background: transparent; color: var(--gold-deep); }
 
-/* ---------- mobile: photo on top, details underneath, still alternating sides ---------- */
+/* =====================================================================
+   LARGE SCREENS (1440px and up): a little more breathing room
+   ===================================================================== */
+@media (min-width: 1440px) {
+  .journey { max-width: 76rem; }
+  .stop { gap: 1.5rem; }
+}
+
+/* =====================================================================
+   TABLET (768px - 1023px): same zigzag, wider cards, tighter gaps
+   ===================================================================== */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero { padding: 3rem 1.5rem 1rem; }
+  .journey { padding-inline: 1.25rem; }
+  .journey__list { gap: 1.25rem; padding-bottom: 5rem; }
+
+  .stop { width: 70%; gap: 1rem; }
+  .stop__image-col { flex-basis: 60%; }
+  .stop__distance { font-size: clamp(1.1rem, 2.6vw, 1.6rem); }
+  .stop__title { font-size: clamp(1rem, 2.2vw, 1.2rem); }
+}
+
+/* =====================================================================
+   PHONE (up to 767px): photo on top, details underneath, still alternating sides
+   ===================================================================== */
 @media (max-width: 767px) {
-  .journey { padding-inline: 1rem; }
-  .journey__list { gap: 1.5rem; padding-bottom: 5rem; }
+  .places-explore { background-size: 22px 22px; }
+  .places-explore::before { height: 160px; }
 
-  .stop, .stop.stop--left, .stop.stop--right { flex-direction: column; align-items: stretch; gap: 0.75rem; width: 88%; }
+  .hero { padding: 2.25rem 1rem 0.5rem; }
+  .heading { width: 100%; }
+  .hero__quote { margin-top: 0; padding-inline: 0.5rem; }
+
+  .journey { padding: 0.75rem 1rem 2rem; }
+  .journey__list { gap: 1.75rem; padding-bottom: 4.5rem; }
+
+  .stop, .stop.stop--left, .stop.stop--right {
+    flex-direction: column; align-items: stretch; gap: 0.75rem; width: 88%;
+    transform: translateY(24px);
+  }
+  .stop.is-visible { transform: translateY(0); }
   .stop__image-col { flex: none; width: 100%; }
+  .stop__card { --tilt: 1.2deg; border-width: 4px; }
+  .stop--left .stop__card { --tilt: -1.2deg; }
 
   .stop__meta {
     display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; align-items: center;
     grid-template-areas: "num btn" "dist btn" "title btn";
   }
   .stop__num { grid-area: num; margin: 0; }
-  .stop__distance { grid-area: dist; margin: 0; }
-  .stop__title { grid-area: title; margin: 0.15rem 0 0; }
-  .stop__btn { grid-area: btn; }
+  .stop__distance { grid-area: dist; margin: 0; font-size: 1.3rem; }
+  .stop__title { grid-area: title; margin: 0.15rem 0 0; font-size: 1.15rem; }
+  .stop__btn { grid-area: btn; width: 2.75rem; height: 2.75rem; } /* comfortable thumb target */
+  .stop__btn svg { width: 1rem; height: 1rem; }
+}
+
+/* popup becomes a bottom sheet on phones */
+@media (max-width: 599px) {
+  .modal { align-items: flex-end; padding: 0; }
+  .modal__card {
+    max-width: none; border-radius: 1.5rem 1.5rem 0 0;
+    padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    transform: translateY(100%); transition: transform 350ms var(--ease);
+  }
+  .modal__card--open { transform: translateY(0); }
+  .modal__close { width: 2.75rem; height: 2.75rem; top: 0.75rem; right: 0.75rem; }
+  .modal__title { font-size: 1.35rem; }
+}
+
+/* =====================================================================
+   SMALL PHONES (up to 400px)
+   ===================================================================== */
+@media (max-width: 400px) {
+  .journey { padding-inline: 0.75rem; }
+  .stop, .stop.stop--left, .stop.stop--right { width: 92%; }
+  .stop__title { font-size: 1.05rem; }
+  .modal__footer { flex-direction: column; align-items: stretch; text-align: center; }
+  .modal__btn { width: 100%; padding-block: 0.8rem; }
+}
+
+/* phones held sideways: less height, keep the sheet usable */
+@media (max-height: 480px) and (orientation: landscape) {
+  .modal__card { max-height: 94vh; max-height: 94svh; }
+  .hero { padding-top: 1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .stop { opacity: 1; transform: none; transition: none; pointer-events: auto; }
+  .modal__card { transition: none; }
 }
 </style>

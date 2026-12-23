@@ -18,19 +18,20 @@
           <span></span>
           <span></span>
         </span>
-        <span>Menu</span>
+        <span>{{ header?.menu_button?.data?.button_label }}</span>
       </button>
 
       <!-- SMALL MENU DROPDOWN -->
       <Transition name="menu-dropdown">
         <div v-if="menuOpen" class="menu-dropdown">
-
-          <NuxtLink to="/#hero" @click="closeMenu">Home</NuxtLink>
-          <NuxtLink to="/#about" @click="closeMenu">About</NuxtLink>
-          <NuxtLink to="/#specials" @click="closeMenu">Specials</NuxtLink>
-          <NuxtLink to="/#events" @click="closeMenu">Events</NuxtLink>
-          <NuxtLink to="/#gallery" @click="closeMenu">Gallery</NuxtLink>
-
+          <NuxtLink
+            v-for="(m, i) in header?.menu ?? []"
+            :key="i"
+            :to="m.itemurl"
+            @click="onMenuClick(m.itemurl)"
+          >
+            {{ m.item }}
+          </NuxtLink>
         </div>
       </Transition>
 
@@ -39,14 +40,23 @@
 
     <!-- CENTER LOGO -->
     <NuxtLink to="/" class="nav__logo">
-      <img src="/images/logo_aambal.png" alt="Aambal Resort" />
+      <img
+        v-if="header?.logo?.url"
+        :src="header.logo.url"
+        :alt="header.logo.alt_text || 'Aambal Resort'"
+      />
     </NuxtLink>
 
 
     <!-- RIGHT SIDE -->
     <div class="nav__actions">
-      <NuxtLink to="/contact" class="nav__link">Contact</NuxtLink>
-      <NuxtLink to="/book" class="nav__cta">Book a stay</NuxtLink>
+      <NuxtLink
+        v-if="header?.booking_button?.data?.button_label"
+        :to="header.booking_button.data.button_url || '/book'"
+        class="nav__cta"
+      >
+        {{ header.booking_button.data.button_label }}
+      </NuxtLink>
     </div>
 
   </header>
@@ -54,9 +64,14 @@
 
 
 <script setup>
+const props = defineProps({
+  header: { type: Object, default: null },
+})
+
 // Route of your booking page
 const BOOKING_PATH = '/book'
 
+const { $lenis } = useNuxtApp()
 const route = useRoute()
 const introDone = useState('introDone', () => false)
 
@@ -71,6 +86,25 @@ const isSolid = computed(() => route.path.startsWith(BOOKING_PATH))
 
 function closeMenu() {
   menuOpen.value = false
+}
+
+function onMenuClick(url) {
+  closeMenu()
+  if (typeof window === 'undefined' || !url) return
+  const [pathPart, hashPart] = url.split('#')
+  const targetPath = (pathPart || '/').split('?')[0] || '/'
+  if (route.path === targetPath && hashPart) {
+    nextTick(() => {
+      const el = document.getElementById(hashPart)
+      if (!el) return
+      if ($lenis) {
+        $lenis.start()
+        $lenis.scrollTo(el, { offset: hashPart === 'hero' ? 0 : -80 })
+      } else {
+        el.scrollIntoView({ behavior: 'smooth' })
+      }
+    })
+  }
 }
 
 // Close the dropdown whenever the route changes
@@ -101,8 +135,8 @@ watch(() => route.fullPath, closeMenu)
     transparent
   );
 
-  font-family: var(--font-body);   /* secondary: Proza Libre */
-  font-size: 0.9rem;               /* base nav size */
+  font-family: var(--font-body);  
+  font-size: 0.9rem;               
   letter-spacing: 0.18em;
   text-transform: uppercase;
 
@@ -370,37 +404,88 @@ watch(() => route.fullPath, closeMenu)
 }
 
 
-/* =========================
-   MOBILE
-========================= */
+@media (max-width: 900px) {
+  .nav {
+    padding: 1.25rem clamp(1.25rem, 3vw, 2rem);
+    font-size: 0.82rem;
+  }
+
+  .nav__actions {
+    gap: 1.25rem;
+  }
+
+  .nav__logo img {
+    width: 78px;
+  }
+}
 
 @media (max-width: 640px) {
+  .nav {
+    padding: 1rem clamp(1rem, 4vw, 1.5rem);
+    font-size: 0.8rem;
+  }
 
   .nav__link {
     display: none;
   }
 
+  .nav__actions {
+    gap: 0.5rem;
+  }
+
   .nav__logo img {
-    width: 75px;
+    width: 64px;
   }
 
   .nav .nav__menu {
     font-size: 1rem;
+    gap: 0.55rem;
+  }
+
+  .nav__lines {
+    width: 22px;
   }
 
   .nav .nav__cta {
-    font-size: 0.75rem;
-    padding: 0.6rem 1.1rem;
+    font-size: 0.72rem;
+    padding: 0.55rem 0.85rem;
   }
 
   .menu-dropdown {
-    width: 185px;
+    top: calc(100% + 0.75rem);
+    width: min(185px, calc(100vw - 2rem));
   }
 
   .nav .menu-dropdown a {
     font-size: 1rem;
   }
+}
 
+@media (max-width: 360px) {
+  .nav {
+    padding: 0.85rem 0.75rem;
+  }
+
+  .nav .nav__menu {
+    font-size: 0.92rem;
+    gap: 0.45rem;
+  }
+
+  .nav__lines {
+    width: 20px;
+  }
+
+  .nav__logo img {
+    width: 54px;
+  }
+
+  .nav .nav__cta {
+    font-size: 0.65rem;
+    padding: 0.5rem 0.65rem;
+  }
 }
 
 </style>
+
+
+

@@ -10,6 +10,9 @@ export default defineNuxtPlugin(() => {
   const lenis = new Lenis({
     duration: 1.1,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    smoothWheel: true,
+    overscroll: false,
+    touchMultiplier: 1,
   })
 
   // Let ScrollTrigger recalculate positions every time Lenis moves the page
@@ -17,6 +20,18 @@ export default defineNuxtPlugin(() => {
 
   // Keep Lenis scroll limit in sync with GSAP pinned elements (HeroArch, StaySlider, etc.)
   ScrollTrigger.addEventListener('refresh', () => lenis.resize())
+
+  const refreshBounds = () => {
+    ScrollTrigger.refresh()
+    lenis.resize()
+  }
+
+  if (document.readyState === 'complete') {
+    refreshBounds()
+  } else {
+    window.addEventListener('load', refreshBounds, { once: true })
+  }
+  document.fonts?.ready?.then(refreshBounds)
 
   // Drive Lenis from GSAP's own frame loop instead of requestAnimationFrame directly,
   // so both stay in sync on the same clock
